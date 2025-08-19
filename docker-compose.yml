@@ -1,0 +1,98 @@
+# docker-compose.yml
+# Shared infra for two Laravel apps behind one Nginx.
+
+services:
+  nginx:
+    image: nginx:stable-alpine
+    container_name: shared_nginx
+    ports:
+      # producer: host 8001 -> container 8001
+      # dispatcher: host 8002 -> container 8002
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ./producer:/var/www/html/producer
+      - ./dispatcher:/var/www/html/dispatcher
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - mysql
+      - redis
+      - producer_php
+      - dispatcher_php
+    restart: always
+    networks:
+      - laravel-net
+
+  mysql:
+    ports:
+      - "3306:3306"
+    image: mysql:8.0
+    container_name: shared_mysql
+    environment:
+      MYSQL_USER: "laravel_user"
+      MYSQL_PASSWORD: "password"
+      MYSQL_ALLOW_EMPTY_PASSWORD: "true"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: always
+    networks:
+      - laravel-net
+
+  redis:
+    image: redis:latest
+    container_name: shared_redis
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+    networks:
+      - laravel-net
+
+  producer_php:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: producer_php
+    working_dir: /var/www/html/producer
+    depends_on:
+      - mysql
+      - redis
+    volumes:
+      - ./producer:/var/www/html/producer
+    networks:
+      - laravel-net
+
+  dispatcher_php:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: dispatcher_php
+    working_dir: /var/www/html/dispatcher
+    depends_on:
+      - mysql
+      - redis
+    volumes:
+      - ./dispatcher:/var/www/html/dispatcher
+    networks:
+      - laravel-net
+
+  cli:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: laravel_cli
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - laravel-net
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  laravel-net:
+    driver: bridge
