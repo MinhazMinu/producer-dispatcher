@@ -1,6 +1,9 @@
 # docker-compose.yml
 # Shared infra for two Laravel apps behind one Nginx.
-
+# docker compose exec mysql sh -lc 'mysql -uroot -e "
+# CREATE DATABASE IF NOT EXISTS producer CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+# CREATE USER IF NOT EXISTS '\''laravel_user'\''@'\''%'\'' IDENTIFIED BY '\''password'\'';
+# GRANT ALL PRIVILEGES ON producer.* TO '\''laravel_user'\''@'\''%'\''; FLUSH PRIVILEGES;"'
 services:
   nginx:
     image: nginx:stable-alpine

@@ -3,6 +3,8 @@ FROM php:8.4-fpm-alpine
 
 WORKDIR /var/www/html
 
+RUN addgroup -S www-data && adduser -S www-data -G www-data
+
 # System deps + PHP extensions
 RUN apk add --no-cache \
     git curl mysql-client bash \
@@ -23,3 +25,8 @@ RUN pecl install -o -f redis \
 RUN curl -sS https://getcomposer.org/installer \
   | php -- --install-dir=/usr/local/bin --filename=composer \
  && composer clear-cache
+
+RUN chown -R www-data:www-data /var/www/html
+
+# Switch to the non-root user
+USER www-data
