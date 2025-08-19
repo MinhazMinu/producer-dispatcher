@@ -1,4 +1,4 @@
-# PHP-FPM with extensions for Laravel
+# PHP-FPM with extensions for Laravel for v3
 FROM php:8.4-fpm-alpine
 
 WORKDIR /var/www/html
