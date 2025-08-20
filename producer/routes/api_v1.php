@@ -19,9 +19,34 @@ Route::post('/v1/authenticate-handler', function (Request $request) {
         return response()->json(['message' => 'Invalid API key'], 401);
     }
 
-    $token = $handler->createToken('client-token' . $request->api_key)->plainTextToken;
+    // Check cache first for existing valid token
+    $cacheKey = 'handler_token_' . $handler->id;
+    $cachedToken = cache()->get($cacheKey);
 
-    return response()->json(['token' => $token]);
+    if ($cachedToken) {
+        return response()->json([
+            'token' => $cachedToken,
+            'expires_at' => now()->addHours(24)->toISOString(),
+            'message' => 'Token retrieved from cache (valid for 24 hours)',
+            'from_cache' => true
+        ]);
+    }
+
+    // Delete any existing tokens for this handler to avoid accumulation
+    $handler->tokens()->delete();
+
+    // Create a NEW token with longer expiration (e.g., 24 hours)
+    $token = $handler->createToken('client-token', ['*'], now()->addHours(24))->plainTextToken;
+
+    // Cache the token for 24 hours
+    cache()->put($cacheKey, $token, now()->addHours(24));
+
+    return response()->json([
+        'token' => $token,
+        'expires_at' => now()->addHours(24)->toISOString(),
+        'message' => 'New token created and cached (valid for 24 hours)',
+        'from_cache' => false
+    ]);
 });
 //
 Route::post('/v1/handler-message', \App\Http\Controllers\HandlerMessageProducer::class)

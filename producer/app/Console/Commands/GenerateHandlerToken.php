@@ -35,11 +35,6 @@ class GenerateHandlerToken extends Command
         // The previous token is no longer valid, so delete it.
         $handler->tokens()->delete();
 
-        // Create a new token for the handler
-        $token = $handler->createToken($this->argument('name'));
-
-        $this->info("New token for '{$handler->name}':");
-        $this->comment($token->plainTextToken);
 
         return 0; // Return 0 on success
     }
