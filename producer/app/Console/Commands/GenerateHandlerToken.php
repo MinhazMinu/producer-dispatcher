@@ -7,35 +7,37 @@ use Illuminate\Console\Command;
 
 class GenerateHandlerToken extends Command
 {
-    protected $signature = 'token:generate {name}';
+    protected $signature = 'token:generate';
     protected $description = 'Generates a new API token for a handler.';
 
     public function handle()
     {
-        $handlerType = \App\Enums\HandlerType::tryFrom($this->argument('name'));
+        // Get all the values from the HandlerType enum
+        $handlerTypes = \App\Enums\HandlerType::cases();
 
-        if (!$handlerType) {
-            $this->error("Invalid handler type: {$this->argument('name')}");
-            return 1;
+
+        // for each handler type do below code
+        foreach ($handlerTypes as $type) {
+
+            $this->info("Processing handler type: {$type->value}");
+            // Check if a handler with the given name already exists
+            $handler = Handler::where('name', $type)->first();
+
+            if ($handler) {
+                // If the handler already exists, we can skip creating a new one
+                $this->info("Handler '{$type->label()}' already exists. Skipping creation.");
+                continue;
+            }
+
+            // Create new handler with both name and api_key
+            $handler = Handler::create([
+                'name' => $type->value,
+                'api_key' => \Illuminate\Support\Str::random(32)
+            ]);
+
+            // The previous token is no longer valid, so delete it.
+            // $handler->tokens()->delete();
         }
-
-        // Generate a new API key and retrieve or create the handler
-        $handler = Handler::where('name', $this->argument('name'))->first();
-
-        if ($handler) {
-            return $this->error("Handler '{$handler->name}' already exists. Use a different name.");
-        }
-
-        // Create new handler with both name and api_key
-        $handler = Handler::create([
-            'name' => $this->argument('name'),
-            'api_key' => \Illuminate\Support\Str::random(32)
-        ]);
-
-        // The previous token is no longer valid, so delete it.
-        $handler->tokens()->delete();
-
-
-        return 0; // Return 0 on success
+        return 0;
     }
 }

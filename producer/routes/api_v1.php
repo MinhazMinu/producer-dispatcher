@@ -12,6 +12,7 @@ Route::get('/v1/test', function (Request $request) {
     ]);
 });
 
+
 Route::post('/v1/authenticate-handler', function (Request $request) {
     $handler = Handler::where('api_key', $request->api_key)->first();
 
@@ -19,15 +20,35 @@ Route::post('/v1/authenticate-handler', function (Request $request) {
         return response()->json(['message' => 'Invalid API key'], 401);
     }
 
-    // Check cache first for existing valid token
-    $cacheKey = 'handler_token_' . $handler->id;
+    $cacheKey = 'handler_token_' . $handler->name;
+    $expiresKey = $cacheKey . '_expires_at';
     $cachedToken = cache()->get($cacheKey);
+    $cachedExpiresAt = cache()->get($expiresKey);
 
-    if ($cachedToken) {
+    if ($cachedToken && $cachedExpiresAt) {
+        $expiresAt = \Carbon\Carbon::parse($cachedExpiresAt);
+        $remainingMinutes = now()->diffInMinutes($expiresAt, false);
+
+        // If less than or equal to 10 minutes remain, extend expiry
+        if ($remainingMinutes <= 10) {
+            $newExpiresAt = now()->addHours(24);
+            cache()->put($cacheKey, $cachedToken, $newExpiresAt);
+            cache()->put($expiresKey, $newExpiresAt->toISOString(), $newExpiresAt);
+
+            return response()->json([
+                'token' => $cachedToken,
+                'handler' => $handler->name,
+                'expires_at' => $newExpiresAt->toISOString(),
+                'message' => 'Token expiry extended (valid for 24 more hours)',
+                'from_cache' => true
+            ]);
+        }
+
         return response()->json([
             'token' => $cachedToken,
-            'expires_at' => now()->addHours(24)->toISOString(),
-            'message' => 'Token retrieved from cache (valid for 24 hours)',
+            'handler' => $handler->name,
+            'expires_at' => $expiresAt->toISOString(),
+            'message' => 'Token retrieved from cache',
             'from_cache' => true
         ]);
     }
@@ -35,20 +56,21 @@ Route::post('/v1/authenticate-handler', function (Request $request) {
     // Delete any existing tokens for this handler to avoid accumulation
     $handler->tokens()->delete();
 
-    // Create a NEW token with longer expiration (e.g., 24 hours)
-    $token = $handler->createToken('client-token', ['*'], now()->addHours(24))->plainTextToken;
+    $expiresAt = now()->addHours(24);
+    $token = $handler->createToken($handler->name, ['*'], $expiresAt)->plainTextToken;
 
-    // Cache the token for 24 hours
-    cache()->put($cacheKey, $token, now()->addHours(24));
+    cache()->put($cacheKey, $token, $expiresAt);
+    cache()->put($expiresKey, $expiresAt->toISOString(), $expiresAt);
 
     return response()->json([
         'token' => $token,
-        'expires_at' => now()->addHours(24)->toISOString(),
+        'handler' => $handler->name,
+        'expires_at' => $expiresAt->toISOString(),
         'message' => 'New token created and cached (valid for 24 hours)',
         'from_cache' => false
     ]);
 });
-//
+
 Route::post('/v1/handler-message', \App\Http\Controllers\HandlerMessageProducer::class)
     ->middleware('auth:sanctum')
     ->name('handler.message.producer');
