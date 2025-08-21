@@ -75,15 +75,15 @@ Route::post('/v1/handler-message', \App\Http\Controllers\HandlerMessageProducer:
     ->middleware('auth:sanctum')
     ->name('handler.message.producer');
 
-// Test route without middleware for debugging
-Route::post('/v1/handler-message-test', \App\Http\Controllers\HandlerMessageProducer::class)
-    ->name('handler.message.test');
+// // Test route without middleware for debugging
+// Route::post('/v1/handler-message-test', \App\Http\Controllers\HandlerMessageProducer::class)
+//     ->name('handler.message.test');
 
-// Test authentication route
-Route::get('/v1/auth-test', function (Request $request) {
-    return response()->json([
-        'message' => 'Authenticated successfully',
-        'user' => $request->user(),
-        'guard' => config('auth.defaults.guard')
-    ]);
-})->middleware('auth:sanctum');
+// // Test authentication route
+// Route::get('/v1/auth-test', function (Request $request) {
+//     return response()->json([
+//         'message' => 'Authenticated successfully',
+//         'user' => $request->user(),
+//         'guard' => config('auth.defaults.guard')
+//     ]);
+// })->middleware('auth:sanctum');

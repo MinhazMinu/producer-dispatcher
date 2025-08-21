@@ -38,6 +38,10 @@ class HandlerMessageProducer extends Controller
             'traceId'       => 'required|string',
         ]);
 
+
+
+
+
         // Process the message (add your business logic here)
         // For now, just return a success response
 
