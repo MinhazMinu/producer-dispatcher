@@ -4,9 +4,18 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Log;
+use App\Services\KafkaProducerService;
 
 class HandlerMessageProducer extends Controller
 {
+    protected KafkaProducerService $kafkaProducer;
+
+    public function __construct(KafkaProducerService $kafkaProducer)
+    {
+        $this->kafkaProducer = $kafkaProducer;
+    }
+
     /**
      * Handle the incoming request.
      */
@@ -36,20 +45,57 @@ class HandlerMessageProducer extends Controller
         $validated = $request->validate([
             'source'        => ['required', Rule::enum(\App\Enums\HandlerType::class)],
             'traceId'       => 'required|string',
+            'sender'        => 'required|string',
+            'timestamp'     => 'required|integer',
+            'message'       => 'nullable|string',
+            'attachmentId'  => 'nullable|array',
+            'attachmentId.*' => 'string',
+            'attachments'   => 'nullable|array',
+            'attachments.*' => 'url',
+            'subject'       => 'nullable|string',
         ]);
 
 
 
 
 
-        // Process the message (add your business logic here)
-        // For now, just return a success response
+        // Process the message and send to Kafka
+        try {
+            $success = $this->kafkaProducer->sendHandlerMessage(
+                source: $validated['source'],
+                traceId: $validated['traceId'],
+                sender: $validated['sender'],
+                timestamp: $validated['timestamp'],
+                message: $validated['message'] ?? null,
+                attachmentIds: $validated['attachmentId'] ?? [],
+                attachments: $validated['attachments'] ?? [],
+                subject: $validated['subject'] ?? null,
+                handlerId: $handler->id,
+                handlerName: $handler->name
+            );
 
-        return response()->json([
-            'message' => 'Message received successfully',
-            'handler' => $handler->name,
-            'data' => $validated,
-            'timestamp' => now()
-        ], 200);
+            if (!$success) {
+                throw new \Exception('Failed to send message to Kafka');
+            }
+
+            return response()->json([
+                'message' => 'Message received and queued successfully',
+                'handler' => $handler->name,
+                'traceId' => $validated['traceId'],
+                'timestamp' => now()
+            ], 200);
+        } catch (\Exception $e) {
+            Log::error('Failed to process message:', [
+                'error' => $e->getMessage(),
+                'traceId' => $validated['traceId'] ?? 'unknown',
+                'handler' => $handler->name ?? 'unknown'
+            ]);
+
+            return response()->json([
+                'message' => 'Failed to process message',
+                'error' => 'Internal server error',
+                'traceId' => $validated['traceId'] ?? null
+            ], 500);
+        }
     }
 }

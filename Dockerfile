@@ -21,6 +21,12 @@ RUN apk add --no-cache \
 RUN pecl install -o -f redis \
  && rm -rf /tmp/pear \
  && docker-php-ext-enable redis
+ 
+
+# Install the rdkafka extension via pecl
+RUN pecl install -o -f rdkafka \
+&& rm -rf /tmp/pear \
+&& docker-php-ext-enable rdkafka
 
 # Composer
 RUN curl -sS https://getcomposer.org/installer \
