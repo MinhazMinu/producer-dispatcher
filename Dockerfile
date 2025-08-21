@@ -12,6 +12,7 @@ RUN apk add --no-cache \
     libpng-dev libjpeg-turbo-dev freetype-dev \
     libzip-dev oniguruma-dev libxml2-dev icu-dev unzip \
     autoconf build-base \
+    librdkafka-dev \
 && docker-php-ext-configure gd --with-freetype --with-jpeg \
 && docker-php-ext-install -j"$(nproc)" \
     pdo_mysql exif pcntl bcmath zip opcache gd mbstring \
