@@ -8,7 +8,7 @@ WORKDIR /var/www/html
 # System dependencies and PHP extensions
 # We're keeping the 'redis' package for the redis-cli command-line tool.
 RUN apk add --no-cache \
-    git curl mysql-client bash redis \
+    git curl mysql-client bash redis supervisor \
     libpng-dev libjpeg-turbo-dev freetype-dev \
     libzip-dev oniguruma-dev libxml2-dev icu-dev unzip \
     autoconf build-base \
@@ -22,7 +22,7 @@ RUN apk add --no-cache \
 RUN pecl install -o -f redis \
  && rm -rf /tmp/pear \
  && docker-php-ext-enable redis
- 
+
 
 # Install the rdkafka extension via pecl
 RUN pecl install -o -f rdkafka \
@@ -36,5 +36,5 @@ RUN curl -sS https://getcomposer.org/installer \
 
 RUN chown -R root:root /var/www/html
 
-# Switch to the non-root user for security
+
 USER root

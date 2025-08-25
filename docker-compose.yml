@@ -55,7 +55,7 @@ services:
   producer_php:
     build:
       context: ./
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.producer
     container_name: producer_php
     working_dir: /var/www/html/producer
     depends_on:
@@ -69,7 +69,7 @@ services:
   dispatcher_php:
     build:
       context: ./
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dispatcher
     container_name: dispatcher_php
     working_dir: /var/www/html/dispatcher
     depends_on:
@@ -83,7 +83,7 @@ services:
   cli:
     build:
       context: ./
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.cli
     container_name: laravel_cli
     volumes:
       - ./:/var/www/html
