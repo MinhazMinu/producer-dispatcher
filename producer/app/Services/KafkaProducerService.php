@@ -11,9 +11,13 @@ class KafkaProducerService
     protected string $topic;
     protected array $config;
 
-    public function __construct()
+    public function __construct(public string $HandlerTopic)
     {
-        $this->topic = 'handler-messages';
+        if (empty($HandlerTopic)) {
+            throw new \InvalidArgumentException("HandlerTopic cannot be empty");
+        }
+        Log::info("KafkaProducerService initialized with topic: {$HandlerTopic}");
+        $this->topic = $HandlerTopic;
     }
 
     /**
@@ -23,7 +27,7 @@ class KafkaProducerService
     {
         try {
             $message = new Message(
-                topicName: 'inbound_high',
+                topicName: $this->topic,
                 body: ['data' => $messageData],
                 headers: $headers
             );

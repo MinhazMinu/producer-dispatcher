@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\HandlerType;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
@@ -11,10 +12,7 @@ class HandlerMessageProducer extends Controller
 {
     protected KafkaProducerService $kafkaProducer;
 
-    public function __construct(KafkaProducerService $kafkaProducer)
-    {
-        $this->kafkaProducer = $kafkaProducer;
-    }
+    public function __construct() {}
 
     /**
      * Handle the incoming request.
@@ -56,6 +54,21 @@ class HandlerMessageProducer extends Controller
         ]);
 
 
+        // Set Kafka topic based on source
+        try {
+            $this->setKafkaTopic($validated['source']);
+        } catch (\InvalidArgumentException $e) {
+            Log::error('Invalid source type provided:', [
+                'error' => $e->getMessage(),
+                'source' => $validated['source']
+            ]);
+            return response()->json([
+                'message' => 'Invalid source type provided',
+                'error' => $e->getMessage(),
+                'traceId' => $validated['traceId'] ?? null
+            ], 400);
+        }
+
 
 
 
@@ -96,6 +109,25 @@ class HandlerMessageProducer extends Controller
                 'error' => 'Internal server error',
                 'traceId' => $validated['traceId'] ?? null
             ], 500);
+        }
+    }
+
+    private function setKafkaTopic(string $source): void
+    {
+        $inbound_high = [HandlerType::WhatsApp, HandlerType::FacebookMessenger, HandlerType::Instagram];
+        $inbound_low = [HandlerType::Website, HandlerType::CorporateApp, HandlerType::Email];
+        $topic = '';
+        if (in_array(HandlerType::from($source), $inbound_high)) {
+            $topic = 'inbound_high';
+        } elseif (in_array(HandlerType::from($source), $inbound_low)) {
+            $topic = 'inbound_low';
+        }
+
+        if (empty($topic)) {
+            throw new \InvalidArgumentException("Invalid source type for Kafka topic assignment");
+        } else {
+
+            $this->kafkaProducer = new KafkaProducerService($topic);
         }
     }
 }
