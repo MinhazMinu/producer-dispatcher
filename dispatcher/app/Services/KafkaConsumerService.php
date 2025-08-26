@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Junges\Kafka\Facades\Kafka;
 use Junges\Kafka\Contracts\ConsumerMessage;
 
@@ -65,6 +66,7 @@ class KafkaConsumerService
             $messageHeaders = $message->getHeaders();
             $partition = $message->getPartition();
             $offset = $message->getOffset();
+            $topic = $message->getTopicName();
 
             // Log the received message with detailed information
             Log::info("Kafka message received", [
@@ -77,21 +79,26 @@ class KafkaConsumerService
                 'consumer_group' => $this->consumerGroup
             ]);
 
-            // Log message content in a structured way for better readability
-            Log::channel('single')->info("=== KAFKA MESSAGE CONSUMED ===", [
-                'topic' => $this->topic,
-                'priority' => $this->topic === 'inbound_high' ? 'HIGH' : 'LOW',
-                'message_details' => [
-                    'partition' => $partition,
-                    'offset' => $offset,
-                    'timestamp' => now()->toISOString(),
-                ],
-                'headers' => $messageHeaders,
-                'payload' => $messageBody,
-            ]);
 
-            // Additional processing can be added here
-            $this->processMessage($messageBody, $messageHeaders);
+            // Structure the message for WebSocket delivery
+            $websocketMessage = [
+                'id' => uniqid('msg_', true),
+                'type' => $this->getMessageType($topic),
+                'platform' => $this->getPlatform($messageHeaders),
+                'timestamp' => now()->toISOString(),
+                'data' => $messageBody,
+                'headers' => $messageHeaders,
+                'priority' => $topic === 'inbound_high' ? 'high' : 'normal'
+            ];
+
+            // Push to Redis for WebSocket consumption
+            $this->pushToRedis($websocketMessage);
+
+            Log::info("Message queued for WebSocket delivery", [
+                'message_id' => $websocketMessage['id'],
+                'platform' => $websocketMessage['platform'],
+                'type' => $websocketMessage['type']
+            ]);
         } catch (\Exception $e) {
             Log::error("Error processing Kafka message", [
                 'topic' => $this->topic,
@@ -102,25 +109,39 @@ class KafkaConsumerService
         }
     }
 
-    /**
-     * Process the message (placeholder for future business logic)
-     */
-    protected function processMessage(array $body, array $headers): void
+    protected function pushToRedis(array $message): void
     {
-        // For now, just log that we're processing the message
-        Log::info("Processing message from topic: {$this->topic}", [
-            'body_keys' => array_keys($body),
-            'header_keys' => array_keys($headers),
-            'priority' => $this->topic === 'inbound_high' ? 'HIGH' : 'LOW'
-        ]);
+        try {
 
-        // Future processing logic can be added here:
-        // - Database storage
-        // - Email notifications
-        // - API calls
-        // - Queue jobs
-        // etc.
+            //Use priority queues based on message priority
+            $queueName = $message['priority'] === 'high'
+                ? 'websocket:messages:high'
+                : 'websocket:messages:low';
+
+            Redis::lpush($queueName, json_encode($message));
+        } catch (\Exception $e) {
+            Log::error("Failed to push message to Redis", [
+                'message_id' => $message['id'] ?? 'unknown',
+                'error' => $e->getMessage()
+            ]);
+        }
     }
+
+    protected function getMessageType(string $topic): string
+    {
+        return match ($topic) {
+            'inbound_high' => 'chat_message_high',
+            'inbound_low' => 'chat_message_low',
+            default => 'chat_message'
+        };
+    }
+
+    protected function getPlatform(array $headers): string
+    {
+        return $headers['platform'] ?? 'unknown';
+    }
+
+
 
     /**
      * Get topic name
