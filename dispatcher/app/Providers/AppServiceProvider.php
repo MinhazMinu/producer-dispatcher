@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
             $this->commands([
                 ConsumeHighPriorityMessages::class,
                 ConsumeLowPriorityMessages::class,
-                ConsumeAllMessages::class,
+                // ConsumeAllMessages::class,
             ]);
         }
     }

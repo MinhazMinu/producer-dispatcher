@@ -23,6 +23,9 @@ RUN pecl install -o -f redis \
  && rm -rf /tmp/pear \
  && docker-php-ext-enable redis
 
+# Update supervisord to include files from conf.d
+COPY dispatcher/supervisor/supervisord.conf /etc/supervisord.conf
+
 
 # Install the rdkafka extension via pecl
 RUN pecl install -o -f rdkafka \
@@ -38,3 +41,12 @@ RUN chown -R root:root /var/www/html
 
 
 USER root
+
+# Copy Supervisor configuration files
+COPY dispatcher/supervisor/consume_high_priority.conf /etc/supervisor/conf.d/consume_high_priority.conf
+COPY dispatcher/supervisor/consume_low_priority.conf /etc/supervisor/conf.d/consume_low_priority.conf
+
+# Ensure Supervisor reads the new configurations
+RUN mkdir -p /var/log/supervisor
+
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisord.conf"]
