@@ -70,7 +70,7 @@ class KafkaConsumerService
 
             // Log the received message with detailed information
             Log::info("Kafka message received", [
-                'topic' => $this->topic,
+                'topic' => $topic,
                 'partition' => $partition,
                 'offset' => $offset,
                 'headers' => $messageHeaders,
@@ -80,25 +80,23 @@ class KafkaConsumerService
             ]);
 
 
-            // Structure the message for WebSocket delivery
-            $websocketMessage = [
-                'id' => uniqid('msg_', true),
-                'type' => $this->getMessageType($topic),
-                'platform' => $this->getPlatform($messageHeaders),
-                'timestamp' => now()->toISOString(),
-                'data' => $messageBody,
-                'headers' => $messageHeaders,
-                'priority' => $topic === 'inbound_high' ? 'high' : 'normal'
-            ];
-
-            // Push to Redis for WebSocket consumption
-            $this->pushToRedis($websocketMessage);
-
-            Log::info("Message queued for WebSocket delivery", [
-                'message_id' => $websocketMessage['id'],
-                'platform' => $websocketMessage['platform'],
-                'type' => $websocketMessage['type']
+            // consumer should consume a message like this:
+            // Validate the request
+            /*$validated = $request->validate([
+            'source'        => ['required', Rule::enum(\App\Enums\HandlerType::class)],
+            'conversationId'=> 'required|string',
+            'conversationType' => 'required|string',
+            'traceId'       => 'required|string',
+            'sender'        => 'required|string',
+            'timestamp'     => 'required|integer',
+            'message'       => 'nullable|string',
+            'attachmentId'  => 'nullable|array',
+            'attachmentId.*' => 'string',
+            'attachments'   => 'nullable|array',
+            'attachments.*' => 'url',
+            'subject'       => 'nullable|string',
             ]);
+            */
         } catch (\Exception $e) {
             Log::error("Error processing Kafka message", [
                 'topic' => $this->topic,
@@ -112,30 +110,12 @@ class KafkaConsumerService
     protected function pushToRedis(array $message): void
     {
         try {
-
-            //Use priority queues based on message priority
-            $queueName = $message['priority'] === 'high'
-                ? 'websocket:messages:high'
-                : 'websocket:messages:low';
-
-            Redis::lpush($queueName, json_encode($message));
         } catch (\Exception $e) {
             Log::error("Failed to push message to Redis", [
-                'message_id' => $message['id'] ?? 'unknown',
                 'error' => $e->getMessage()
             ]);
         }
     }
-
-    protected function getMessageType(string $topic): string
-    {
-        return match ($topic) {
-            'inbound_high' => 'chat_message_high',
-            'inbound_low' => 'chat_message_low',
-            default => 'chat_message'
-        };
-    }
-
     protected function getPlatform(array $headers): string
     {
         return $headers['platform'] ?? 'unknown';

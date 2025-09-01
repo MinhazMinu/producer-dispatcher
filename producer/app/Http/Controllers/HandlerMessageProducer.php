@@ -42,6 +42,8 @@ class HandlerMessageProducer extends Controller
         // Validate the request
         $validated = $request->validate([
             'source'        => ['required', Rule::enum(\App\Enums\HandlerType::class)],
+            'conversationId' => 'required|string',
+            'conversationType' => 'required|string',
             'traceId'       => 'required|string',
             'sender'        => 'required|string',
             'timestamp'     => 'required|integer',
@@ -76,6 +78,8 @@ class HandlerMessageProducer extends Controller
         try {
             $success = $this->kafkaProducer->sendHandlerMessage(
                 source: $validated['source'],
+                conversationId: $validated['conversationId'],
+                conversationType: $validated['conversationType'],
                 traceId: $validated['traceId'],
                 sender: $validated['sender'],
                 timestamp: $validated['timestamp'],

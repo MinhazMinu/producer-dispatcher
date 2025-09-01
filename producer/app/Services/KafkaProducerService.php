@@ -61,6 +61,8 @@ class KafkaProducerService
     public function sendHandlerMessage(
         string $source,
         string $traceId,
+        string $conversationId,
+        string $conversationType,
         string $sender,
         int $timestamp,
         ?string $message = null,
@@ -73,6 +75,8 @@ class KafkaProducerService
         $messagePayload = [
             'source' => $source,
             'traceId' => $traceId,
+            'conversationId' => $conversationId,
+            'conversationType' => $conversationType,
             'sender' => $sender,
             'timestamp' => $timestamp,
             'message' => $message ?? '',
