@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\HandlerType;
+use App\Enums\MessagePriority;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use Junges\Kafka\Facades\Kafka;
 use Junges\Kafka\Contracts\ConsumerMessage;
+use Carbon\Carbon;
 
 class KafkaConsumerService
 {
@@ -175,24 +178,14 @@ class KafkaConsumerService
      */
     protected function handleNewConversation(string $conversationId, string $traceId): int
     {
-        // For new conversations, assign agent ID (currently hardcoded as 1)
-        $agentId = 1; // This will be assigned programmatically later
-
-        // Save to Redis: conversationId as key, agentId as value
-        Redis::set("conversation:{$conversationId}", $agentId);
-
-        // Verify the data was saved
-        $savedAgentId = Redis::get("conversation:{$conversationId}");
-
-        Log::info("New conversation saved to Redis", [
+        // For new conversations, agent assignment will be handled in processValidatedMessage
+        // Return a placeholder value that indicates new conversation
+        Log::info("New conversation detected - agent assignment pending", [
             'conversationId' => $conversationId,
-            'agentId' => $agentId,
-            'savedAgentId' => $savedAgentId,
-            'traceId' => $traceId,
-            'redis_key' => "conversation:{$conversationId}"
+            'traceId' => $traceId
         ]);
 
-        return $agentId;
+        return -1; // Placeholder to indicate new conversation processing needed
     }
 
     /**
@@ -245,23 +238,279 @@ class KafkaConsumerService
                 'conversationType' => $data['conversationType'],
                 'agentId' => $agentId,
                 'traceId' => $data['traceId'],
-                'sender' => $data['sender']
+                'sender' => $data['sender'],
+                'source' => $data['source']
             ]);
 
-            // Add your message processing logic here
-            // For example, you might want to:
-            // - Route the message to the assigned agent
-            // - Store the message in a database
-            // - Trigger notifications
-            // - etc.
+            // Get message source and weight
+            $source = $data['source'];
+            $handlerType = $this->getHandlerTypeFromSource($source);
 
+            if (!$handlerType) {
+                Log::error("Unknown message source type", [
+                    'source' => $source,
+                    'conversationId' => $data['conversationId']
+                ]);
+                return;
+            }
+
+            $messageWeight = $handlerType->weight();
+
+            // For new conversations, find and assign an available agent
+            if ($data['conversationType'] === 'new' || $agentId === -1) {
+                $assignedAgent = $this->findAndAssignAgent($source, $messageWeight, $data);
+
+                if (!$assignedAgent) {
+                    // No agents available - queue the message
+                    $this->queueMessageForLater($data);
+                    return;
+                }
+
+                $agentId = $assignedAgent['AGENT_ID'];
+
+                // Update conversation-agent mapping in Redis
+                Redis::set("conversation:{$data['conversationId']}", $agentId);
+            } else {
+                // For existing conversations, just store the message
+                Log::info("Existing conversation - using assigned agent", [
+                    'conversationId' => $data['conversationId'],
+                    'agentId' => $agentId
+                ]);
+            }
+
+            // Store message in agent's queue
+            $this->storeMessageForAgent($agentId, $data);
         } catch (\Exception $e) {
             Log::error("Error in processValidatedMessage", [
                 'error' => $e->getMessage(),
                 'data' => $data,
-                'agentId' => $agentId
+                'agentId' => $agentId,
+                'trace' => $e->getTraceAsString()
             ]);
         }
+    }
+
+    /**
+     * Get HandlerType enum from source string
+     */
+    protected function getHandlerTypeFromSource(string $source): ?HandlerType
+    {
+        return match (strtolower($source)) {
+            'facebook' => HandlerType::Facebook,
+            'facebook_messenger' => HandlerType::FacebookMessenger,
+            'whatsapp' => HandlerType::WhatsApp,
+            'website' => HandlerType::Website,
+            'corporate_app' => HandlerType::CorporateApp,
+            'instagram' => HandlerType::Instagram,
+            'email' => HandlerType::Email,
+            default => null,
+        };
+    }
+
+    /**
+     * Find and assign the best available agent
+     */
+    protected function findAndAssignAgent(string $source, int $messageWeight, array $messageData): ?array
+    {
+        try {
+            // Get all agents from Redis
+            $agents = $this->getAllAgents();
+
+            if (empty($agents)) {
+                Log::warning("No agents found in Redis");
+                return null;
+            }
+
+            // Filter feasible agents
+            $feasibleAgents = $this->filterFeasibleAgents($agents, $source, $messageWeight);
+
+            if (empty($feasibleAgents)) {
+                Log::warning("No feasible agents found", [
+                    'source' => $source,
+                    'messageWeight' => $messageWeight,
+                    'conversationId' => $messageData['conversationId']
+                ]);
+                return null;
+            }
+
+            // Select agent who has been free the longest
+            $selectedAgent = $this->selectAgentByLongestFree($feasibleAgents);
+
+            // Update agent data
+            $this->updateAgentAssignment($selectedAgent, $source, $messageWeight);
+
+            Log::info("Agent assigned successfully", [
+                'agentId' => $selectedAgent['AGENT_ID'],
+                'source' => $source,
+                'messageWeight' => $messageWeight,
+                'conversationId' => $messageData['conversationId'],
+                'newAvailableScope' => $selectedAgent['AVAILABLE_SCOPE'] - $messageWeight
+            ]);
+
+            return $selectedAgent;
+        } catch (\Exception $e) {
+            Log::error("Error in findAndAssignAgent", [
+                'error' => $e->getMessage(),
+                'source' => $source,
+                'messageWeight' => $messageWeight,
+                'trace' => $e->getTraceAsString()
+            ]);
+            return null;
+        }
+    }
+
+    /**
+     * Get all agents from Redis
+     */
+    protected function getAllAgents(): array
+    {
+        $agents = [];
+        $prefix = config('database.redis.options.prefix', '');
+
+        // Get agent keys pattern - Laravel Redis facade handles prefix automatically
+        $agentKeys = Redis::keys('agent:*');
+
+        foreach ($agentKeys as $key) {
+            // Remove prefix to get the clean key for hGetAll
+            $cleanKey = str_replace($prefix, '', $key);
+            $agentData = Redis::hGetAll($cleanKey);
+
+            if (!empty($agentData)) {
+                // Decode JSON fields
+                $agentData['CONTACT_TYPE'] = json_decode($agentData['CONTACT_TYPE'] ?? '[]', true);
+                $agentData['SKILL'] = json_decode($agentData['SKILL'] ?? '[]', true);
+                $agents[] = $agentData;
+            }
+        }
+
+        return $agents;
+    }
+
+    /**
+     * Filter agents based on feasibility criteria
+     */
+    protected function filterFeasibleAgents(array $agents, string $source, int $messageWeight): array
+    {
+        $feasibleAgents = [];
+
+        foreach ($agents as $agent) {
+            // Check if agent is available
+            if ($agent['STATUS'] !== 'AVAILABLE') {
+                continue;
+            }
+
+            // Check if agent has the required skill
+            if (!in_array($source, $agent['SKILL'])) {
+                continue;
+            }
+
+            // Check if agent has enough available scope
+            if ((int)$agent['AVAILABLE_SCOPE'] < $messageWeight) {
+                continue;
+            }
+
+            $feasibleAgents[] = $agent;
+        }
+
+        return $feasibleAgents;
+    }
+
+    /**
+     * Select agent who has been free the longest
+     */
+    protected function selectAgentByLongestFree(array $feasibleAgents): array
+    {
+        $selectedAgent = null;
+        $oldestBusySince = null;
+
+        foreach ($feasibleAgents as $agent) {
+            $busySince = Carbon::parse($agent['BUSYSINCE']);
+
+            if ($oldestBusySince === null || $busySince->lt($oldestBusySince)) {
+                $oldestBusySince = $busySince;
+                $selectedAgent = $agent;
+            }
+        }
+
+        return $selectedAgent;
+    }
+
+    /**
+     * Update agent assignment in Redis
+     */
+    protected function updateAgentAssignment(array $agent, string $source, int $messageWeight): void
+    {
+        $agentId = $agent['AGENT_ID'];
+        $newAvailableScope = (int)$agent['AVAILABLE_SCOPE'] - $messageWeight;
+
+        // Update available scope
+        Redis::hSet("agent:{$agentId}", 'AVAILABLE_SCOPE', $newAvailableScope);
+
+        // Update status if scope reaches 0
+        if ($newAvailableScope <= 0) {
+            Redis::hSet("agent:{$agentId}", 'STATUS', 'OCCUPIED');
+        }
+
+        // Update contact types (add current source if not already present)
+        $currentContactTypes = $agent['CONTACT_TYPE'];
+        if (!in_array($source, $currentContactTypes)) {
+            $currentContactTypes[] = $source;
+            Redis::hSet("agent:{$agentId}", 'CONTACT_TYPE', json_encode($currentContactTypes));
+        }
+
+        // Update BUSYSINCE to current timestamp
+        Redis::hSet("agent:{$agentId}", 'BUSYSINCE', now()->format('Y-m-d H:i:s'));
+
+        Log::info("Agent data updated", [
+            'agentId' => $agentId,
+            'newAvailableScope' => $newAvailableScope,
+            'newStatus' => $newAvailableScope <= 0 ? 'OCCUPIED' : $agent['STATUS'],
+            'contactTypes' => $currentContactTypes,
+            'source' => $source
+        ]);
+    }
+
+    /**
+     * Store message for assigned agent
+     */
+    protected function storeMessageForAgent(string|int $agentId, array $messageData): void
+    {
+        $messageJson = json_encode($messageData);
+        $listKey = "agent:{$agentId}:messages";
+
+        Redis::rPush($listKey, $messageJson);
+
+        Log::info("Message stored for agent", [
+            'agentId' => $agentId,
+            'listKey' => $listKey,
+            'conversationId' => $messageData['conversationId'],
+            'source' => $messageData['source']
+        ]);
+    }
+
+    /**
+     * Queue message when no agents are available
+     */
+    protected function queueMessageForLater(array $messageData): void
+    {
+        $source = $messageData['source'];
+        $priority = MessagePriority::fromSource($source);
+        $queueKey = $priority->queueKey();
+
+        // Add priority and timestamp to message data for tracking
+        $messageData['priority'] = $priority->value;
+        $messageData['queued_at'] = now()->toISOString();
+
+        $messageJson = json_encode($messageData);
+        Redis::rPush($queueKey, $messageJson);
+
+        Log::warning("Message queued with priority - no agents available", [
+            'conversationId' => $messageData['conversationId'],
+            'source' => $messageData['source'],
+            'priority' => $priority->value,
+            'queueKey' => $queueKey,
+            'queueLength' => Redis::lLen($queueKey)
+        ]);
     }
 
 

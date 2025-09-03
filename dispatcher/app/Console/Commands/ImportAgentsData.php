@@ -32,30 +32,100 @@ class ImportAgentsData extends Command
                 "AGENT_TYPE" => "NORMAL",
                 "STATUS" => "AVAILABLE",
                 "MAX_SCOPE" => 4,
-                "AVAILABLE_SCOPE" => 3,
-                "CONTACT_TYPE" => ["facebook"],
+                "AVAILABLE_SCOPE" => 4,
+                "CONTACT_TYPE" => [],
                 "SKILL" => ["facebook", "facebook messenger", "whatsapp", "website", "corporate app", "instagram", "email"],
-                "BUSYSINCE" => "2025-06-30 12:45:40"
+                "BUSYSINCE" => "2025-01-01 08:00:00"
             ],
             [
                 "AGENT_ID" => "2",
                 "AGENT_TYPE" => "NORMAL",
-                "STATUS" => "OCCUPIED",
-                "MAX_SCOPE" => 2,
-                "AVAILABLE_SCOPE" => 0,
-                "CONTACT_TYPE" => ["email"],
-                "SKILL" => ["whatsapp", "email"],
-                "BUSYSINCE" => "2025-06-30 12:45:40"
+                "STATUS" => "AVAILABLE",
+                "MAX_SCOPE" => 3,
+                "AVAILABLE_SCOPE" => 3,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["whatsapp", "email", "website"],
+                "BUSYSINCE" => "2025-01-01 08:30:00"
             ],
             [
                 "AGENT_ID" => "3",
                 "AGENT_TYPE" => "NORMAL",
-                "STATUS" => "BREAK",
+                "STATUS" => "AVAILABLE",
+                "MAX_SCOPE" => 2,
+                "AVAILABLE_SCOPE" => 2,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["facebook", "instagram", "email"],
+                "BUSYSINCE" => "2025-01-01 09:00:00"
+            ],
+            [
+                "AGENT_ID" => "4",
+                "AGENT_TYPE" => "SENIOR",
+                "STATUS" => "AVAILABLE",
+                "MAX_SCOPE" => 5,
+                "AVAILABLE_SCOPE" => 5,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "website", "corporate app", "instagram", "email"],
+                "BUSYSINCE" => "2025-01-01 07:45:00"
+            ],
+            [
+                "AGENT_ID" => "5",
+                "AGENT_TYPE" => "NORMAL",
+                "STATUS" => "AVAILABLE",
                 "MAX_SCOPE" => 3,
-                "AVAILABLE_SCOPE" => 1,
-                "CONTACT_TYPE" => ["email"],
-                "SKILL" => ["whatsapp", "email"],
-                "BUSYSINCE" => "2025-06-30 12:45:40"
+                "AVAILABLE_SCOPE" => 3,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["whatsapp", "website", "corporate app"],
+                "BUSYSINCE" => "2025-01-01 08:15:00"
+            ],
+            [
+                "AGENT_ID" => "6",
+                "AGENT_TYPE" => "NORMAL",
+                "STATUS" => "BREAK",
+                "MAX_SCOPE" => 2,
+                "AVAILABLE_SCOPE" => 2,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["email", "website"],
+                "BUSYSINCE" => "2025-01-01 10:00:00"
+            ],
+            [
+                "AGENT_ID" => "7",
+                "AGENT_TYPE" => "NORMAL",
+                "STATUS" => "OCCUPIED",
+                "MAX_SCOPE" => 3,
+                "AVAILABLE_SCOPE" => 0,
+                "CONTACT_TYPE" => ["whatsapp", "email", "facebook"],
+                "SKILL" => ["facebook", "whatsapp", "email"],
+                "BUSYSINCE" => "2025-01-01 09:30:00"
+            ],
+            [
+                "AGENT_ID" => "8",
+                "AGENT_TYPE" => "JUNIOR",
+                "STATUS" => "AVAILABLE",
+                "MAX_SCOPE" => 2,
+                "AVAILABLE_SCOPE" => 2,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["email", "website"],
+                "BUSYSINCE" => "2025-01-01 08:45:00"
+            ],
+            [
+                "AGENT_ID" => "9",
+                "AGENT_TYPE" => "SENIOR",
+                "STATUS" => "AVAILABLE",
+                "MAX_SCOPE" => 4,
+                "AVAILABLE_SCOPE" => 4,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["facebook", "facebook messenger", "instagram", "whatsapp"],
+                "BUSYSINCE" => "2025-01-01 07:30:00"
+            ],
+            [
+                "AGENT_ID" => "10",
+                "AGENT_TYPE" => "NORMAL",
+                "STATUS" => "OFFLINE",
+                "MAX_SCOPE" => 3,
+                "AVAILABLE_SCOPE" => 3,
+                "CONTACT_TYPE" => [],
+                "SKILL" => ["whatsapp", "email", "corporate app"],
+                "BUSYSINCE" => "2025-01-01 17:00:00"
             ]
         ];
 
