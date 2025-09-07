@@ -213,15 +213,15 @@ class KafkaConsumerService
             return null;
         }
     }
-    protected function pushToRedis(array $message): void
-    {
-        try {
-        } catch (\Exception $e) {
-            Log::error("Failed to push message to Redis", [
-                'error' => $e->getMessage()
-            ]);
-        }
-    }
+    // protected function pushToRedis(array $message): void
+    // {
+    //     try {
+    //     } catch (\Exception $e) {
+    //         Log::error("Failed to push message to Redis", [
+    //             'error' => $e->getMessage()
+    //         ]);
+    //     }
+    // }
     protected function getPlatform(array $headers): string
     {
         return $headers['platform'] ?? 'unknown';
