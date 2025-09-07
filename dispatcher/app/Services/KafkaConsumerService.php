@@ -495,6 +495,33 @@ class KafkaConsumerService
             'conversationId' => $messageData['conversationId'],
             'source' => $messageData['source']
         ]);
+
+        // Broadcast message assignment to external Reverb server
+        try {
+            event(new \App\Events\MessageAssigned(
+                messageId: $messageData['messageId'] ?? uniqid(),
+                source: $messageData['source'],
+                agentId: (int) $agentId,
+                messageContent: $messageData['content'] ?? '',
+                metadata: $messageData['metadata'] ?? [],
+                conversationId: $messageData['conversationId'] ?? '',
+                priority: $messageData['priority'] ?? 'normal'
+            ));
+
+            Log::info("Message assignment broadcasted", [
+                'agentId' => $agentId,
+                'source' => $messageData['source'],
+                'channel' => "{$messageData['source']}.{$agentId}",
+                'conversationId' => $messageData['conversationId']
+            ]);
+        } catch (\Exception $e) {
+            Log::error("Failed to broadcast message assignment", [
+                'agentId' => $agentId,
+                'source' => $messageData['source'],
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+        }
     }
 
     /**
