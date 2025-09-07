@@ -486,20 +486,29 @@ class KafkaConsumerService
     {
         $messageJson = json_encode($messageData);
         $listKey = "agent:{$agentId}:messages";
+        $messageId = $messageData['messageId'] ?? uniqid('msg_');
 
-        Redis::rPush($listKey, $messageJson);
+        // Ensure messageId is set in messageData
+        $messageData['messageId'] = $messageId;
+
+        Redis::rPush($listKey, json_encode($messageData));
 
         Log::info("Message stored for agent", [
             'agentId' => $agentId,
             'listKey' => $listKey,
+            'messageId' => $messageId,
             'conversationId' => $messageData['conversationId'],
             'source' => $messageData['source']
         ]);
 
+        // Store message as pending acknowledgment
+        $ackService = app(\App\Services\MessageAcknowledgmentService::class);
+        $ackService->storePendingMessage($messageId, (int) $agentId, $messageData);
+
         // Broadcast message assignment to external Reverb server
         try {
             event(new \App\Events\MessageAssigned(
-                messageId: $messageData['messageId'] ?? uniqid(),
+                messageId: $messageId,
                 source: $messageData['source'],
                 agentId: (int) $agentId,
                 messageContent: $messageData['content'] ?? '',
@@ -510,6 +519,7 @@ class KafkaConsumerService
 
             Log::info("Message assignment broadcasted", [
                 'agentId' => $agentId,
+                'messageId' => $messageId,
                 'source' => $messageData['source'],
                 'channel' => "{$messageData['source']}.{$agentId}",
                 'conversationId' => $messageData['conversationId']
@@ -517,6 +527,7 @@ class KafkaConsumerService
         } catch (\Exception $e) {
             Log::error("Failed to broadcast message assignment", [
                 'agentId' => $agentId,
+                'messageId' => $messageId,
                 'source' => $messageData['source'],
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()

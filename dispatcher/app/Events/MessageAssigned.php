@@ -65,6 +65,9 @@ class MessageAssigned implements ShouldBroadcast
             'conversation_id' => $this->conversationId,
             'priority' => $this->priority,
             'timestamp' => now()->toISOString(),
+            'requires_ack' => true,
+            'ack_channel' => 'ack.incoming', // Where App 2 should send acknowledgments
+            'ack_timeout' => 300, // 5 minutes timeout
         ];
     }
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\Testing;
 
 use App\Events\MessageAssigned;
 use Illuminate\Console\Command;
