@@ -514,16 +514,16 @@ class TestEdgeCases extends Command
             Redis::del($queue);
         }
 
-        // Clear agents
-        $agentKeys = Redis::keys('agent:*');
-        foreach ($agentKeys as $key) {
-            Redis::del($key);
-        }
+        // Clear agents - use FLUSHDB to clear everything in the database
+        // This is more reliable than trying to handle prefixes manually
+        Redis::flushdb();
 
-        // Clear conversations
-        $conversationKeys = Redis::keys('conversation:*');
-        foreach ($conversationKeys as $key) {
-            Redis::del($key);
+        // Alternatively, if we need to be more selective:
+        // Get all keys and delete them properly
+        $allKeys = Redis::keys('*');
+        if (!empty($allKeys)) {
+            // Laravel Redis will handle the prefix automatically
+            Redis::del(...$allKeys);
         }
     }
 }

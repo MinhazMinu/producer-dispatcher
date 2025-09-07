@@ -11,6 +11,7 @@ enum HandlerType: string
     case CorporateApp = 'corporate_app';
     case Instagram = 'instagram';
     case Email = 'email';
+    case UnknownSource = 'unknown_source';
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum HandlerType: string
             self::CorporateApp => 'Corporate App',
             self::Instagram => 'Instagram',
             self::Email => 'Email',
+            self::UnknownSource => 'Unknown Source',
         };
     }
 
@@ -35,6 +37,7 @@ enum HandlerType: string
             self::Website => 1,
             self::CorporateApp => 1,
             self::Instagram => 1,
+            self::UnknownSource => 1,
         };
     }
 }

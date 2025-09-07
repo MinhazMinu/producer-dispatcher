@@ -286,6 +286,7 @@ class ProcessPendingMessages extends Command
             'corporate_app' => \App\Enums\HandlerType::CorporateApp,
             'instagram' => \App\Enums\HandlerType::Instagram,
             'email' => \App\Enums\HandlerType::Email,
+            'unknown_source' => \App\Enums\HandlerType::UnknownSource,
             default => null,
         };
     }

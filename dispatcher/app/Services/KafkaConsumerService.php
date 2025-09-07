@@ -278,8 +278,16 @@ class KafkaConsumerService
                 ]);
             }
 
-            // Store message in agent's queue
-            $this->storeMessageForAgent($agentId, $data);
+            // Only store message if we have a valid agent ID
+            if ($agentId !== null && $agentId !== -1) {
+                // Store message in agent's queue
+                $this->storeMessageForAgent($agentId, $data);
+            } else {
+                Log::warning("Cannot store message - no valid agent ID", [
+                    'conversationId' => $data['conversationId'],
+                    'agentId' => $agentId
+                ]);
+            }
         } catch (\Exception $e) {
             Log::error("Error in processValidatedMessage", [
                 'error' => $e->getMessage(),
@@ -293,16 +301,17 @@ class KafkaConsumerService
     /**
      * Get HandlerType enum from source string
      */
-    protected function getHandlerTypeFromSource(string $source): ?HandlerType
+    protected function getHandlerTypeFromSource(string $source): ?\App\Enums\HandlerType
     {
         return match (strtolower($source)) {
-            'facebook' => HandlerType::Facebook,
-            'facebook_messenger' => HandlerType::FacebookMessenger,
-            'whatsapp' => HandlerType::WhatsApp,
-            'website' => HandlerType::Website,
-            'corporate_app' => HandlerType::CorporateApp,
-            'instagram' => HandlerType::Instagram,
-            'email' => HandlerType::Email,
+            'facebook' => \App\Enums\HandlerType::Facebook,
+            'facebook_messenger' => \App\Enums\HandlerType::FacebookMessenger,
+            'whatsapp' => \App\Enums\HandlerType::WhatsApp,
+            'website' => \App\Enums\HandlerType::Website,
+            'corporate_app' => \App\Enums\HandlerType::CorporateApp,
+            'instagram' => \App\Enums\HandlerType::Instagram,
+            'email' => \App\Enums\HandlerType::Email,
+            'unknown_source' => \App\Enums\HandlerType::UnknownSource,
             default => null,
         };
     }
