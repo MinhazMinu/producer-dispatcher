@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'agent' => [
+        'endpoint' => env('AGENT_ENDPOINT', 'http://192.168.30.46/api/v1/incoming/messages'),
+        'timeout' => env('AGENT_ENDPOINT_TIMEOUT', 30),
+    ],
+
 ];

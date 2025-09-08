@@ -46,6 +46,7 @@ USER root
 COPY dispatcher/supervisor/consume_high_priority.conf /etc/supervisor/conf.d/consume_high_priority.conf
 COPY dispatcher/supervisor/consume_low_priority.conf /etc/supervisor/conf.d/consume_low_priority.conf
 COPY dispatcher/supervisor/schedule_work.conf /etc/supervisor/conf.d/schedule_work.conf
+COPY dispatcher/supervisor/php_fpm.conf /etc/supervisor/conf.d/php_fpm.conf
 
 # Ensure Supervisor reads the new configurations
 RUN mkdir -p /var/log/supervisor

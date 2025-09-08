@@ -6,6 +6,7 @@ use App\Enums\HandlerType;
 use App\Enums\MessagePriority;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Http;
 use Junges\Kafka\Facades\Kafka;
 use Junges\Kafka\Contracts\ConsumerMessage;
 use Carbon\Carbon;
@@ -495,6 +496,55 @@ class KafkaConsumerService
             'conversationId' => $messageData['conversationId'],
             'source' => $messageData['source']
         ]);
+
+        // Notify agent endpoint about new message
+        $this->notifyAgentEndpoint($agentId, $messageData);
+    }
+
+    /**
+     * Notify agent endpoint about new message
+     */
+    protected function notifyAgentEndpoint(string|int $agentId, array $messageData): void
+    {
+        try {
+            $endpoint = config('services.agent.endpoint');
+            $timeout = config('services.agent.timeout', 30);
+
+            $payload = [
+                'source' => $messageData['source'],
+                'agentId' => $agentId,
+                'messageData' => $messageData
+            ];
+
+            $response = Http::timeout($timeout)->post($endpoint, $payload);
+
+            if ($response->successful()) {
+                Log::info("Agent notified successfully", [
+                    'agentId' => $agentId,
+                    'endpoint' => $endpoint,
+                    'conversationId' => $messageData['conversationId'],
+                    'source' => $messageData['source'],
+                    'response_status' => $response->status()
+                ]);
+            } else {
+                Log::warning("Failed to notify agent endpoint", [
+                    'agentId' => $agentId,
+                    'endpoint' => $endpoint,
+                    'conversationId' => $messageData['conversationId'],
+                    'source' => $messageData['source'],
+                    'response_status' => $response->status(),
+                    'response_body' => $response->body()
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error("Error notifying agent endpoint", [
+                'agentId' => $agentId,
+                'conversationId' => $messageData['conversationId'] ?? 'N/A',
+                'source' => $messageData['source'] ?? 'N/A',
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+        }
     }
 
     /**
