@@ -29,17 +29,17 @@ class ProcessPendingMessages extends Command
      */
     public function handle()
     {
-        $this->info('Processing pending messages by priority...');
+        // $this->info('Processing pending messages by priority...');
 
         $processedCount = 0;
         $totalMessages = $this->getTotalPendingMessages();
 
         if ($totalMessages == 0) {
-            $this->info('No pending messages to process.');
+            // $this->info('No pending messages to process.');
             return;
         }
 
-        $this->info("Found {$totalMessages} pending messages across all priority queues");
+        // $this->info("Found {$totalMessages} pending messages across all priority queues");
 
         // Process queues in priority order: High -> Medium -> Low
         $priorities = [

@@ -326,6 +326,13 @@ class KafkaConsumerService
             // Get all agents from Redis
             $agents = $this->getAllAgents();
 
+            // log all agents
+
+            Log::info("All agents fetched from Redis", [
+                'total_agents' => count($agents),
+                'agents' => $agents
+            ]);
+
             if (empty($agents)) {
                 Log::warning("No agents found in Redis");
                 return null;
