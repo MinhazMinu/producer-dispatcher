@@ -53,7 +53,7 @@ class ProcessPendingMessages extends Command
             $queueLength = Redis::lLen($queueKey);
 
             if ($queueLength > 0) {
-                $this->info("\n🎯 Processing {$priority->label()} queue ({$queueLength} messages)");
+                $this->info("\n Processing {$priority->label()} queue ({$queueLength} messages)");
                 $processed = $this->processQueue($queueKey, $priority);
                 $processedCount += $processed;
 
@@ -68,7 +68,7 @@ class ProcessPendingMessages extends Command
 
         $remainingMessages = $this->getTotalPendingMessages();
 
-        $this->info("\n📊 Processing Summary:");
+        $this->info("\n Processing Summary:");
         $this->info("- Total Processed: {$processedCount} messages");
         $this->info("- Remaining: {$remainingMessages} messages");
 
