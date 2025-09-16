@@ -4,30 +4,30 @@
 
 ```mermaid
 graph TB
-    subgraph "Kafka Topics"
+    subgraph KafkaTopics [Kafka Topics]
         KT1[inbound_high Topic]
         KT2[inbound_low Topic]
     end
 
-    subgraph "Consumer Commands"
-        CHC[ConsumeHighPriorityMessages<br/>kafka:consume-high]
-        CLC[ConsumeLowPriorityMessages<br/>kafka:consume-low]
-        PPM[ProcessPendingMessages<br/>kafka:process-pending]
+    subgraph ConsumerCommands [Consumer Commands]
+        CHC[ConsumeHighPriorityMessages]
+        CLC[ConsumeLowPriorityMessages]
+        PPM[ProcessPendingMessages]
     end
 
-    subgraph "Core Service"
+    subgraph CoreService [Core Service]
         KCS[KafkaConsumerService]
     end
 
-    subgraph "Redis Storage"
-        R1[Agent Data<br/>agent:*]
-        R2[Conversation Mapping<br/>conversation:*]
-        R3[Agent Messages<br/>agent:*:messages]
-        R4[Priority Queues<br/>pending_messages_*]
+    subgraph RedisStorage [Redis Storage]
+        R1[Agent Data]
+        R2[Conversation Mapping]
+        R3[Agent Messages]
+        R4[Priority Queues]
     end
 
-    subgraph "External Services"
-        AE[Agent Endpoint<br/>HTTP Notification]
+    subgraph ExternalServices [External Services]
+        AE[Agent Endpoint]
     end
 
     KT1 --> CHC
@@ -46,40 +46,30 @@ graph TB
 
 ```mermaid
 flowchart TD
-    Start([Message Received from Kafka]) --> Decode{Decode JSON Message}
-
-    Decode -->|Success| Validate[Validate Required Fields<br/>- source<br/>- conversationId<br/>- conversationType<br/>- traceId<br/>- sender<br/>- timestamp]
-    Decode -->|Failed| LogError1[Log Error & Exit]
-
-    Validate -->|Valid| ConvType{Conversation Type?}
-    Validate -->|Invalid| LogError2[Log Missing Fields & Exit]
-
-    ConvType -->|new| NewConv[Handle New Conversation<br/>Set agentId = -1]
-    ConvType -->|old| OldConv[Handle Existing Conversation<br/>Get agentId from Redis]
-    ConvType -->|unknown| LogError3[Log Unknown Type & Exit]
-
-    OldConv -->|Found| ProcessMsg[Process Validated Message]
-    OldConv -->|Not Found| LogError4[Log No Agent Found & Exit]
+    Start([Message Received]) --> Decode{Decode JSON}
+    Decode -->|Success| Validate[Validate Fields]
+    Decode -->|Failed| LogError1[Log Error]
+    Validate -->|Valid| ConvType{Conversation Type}
+    Validate -->|Invalid| LogError2[Log Missing Fields]
+    ConvType -->|new| NewConv[New Conversation]
+    ConvType -->|old| OldConv[Existing Conversation]
+    ConvType -->|unknown| LogError3[Log Unknown Type]
+    OldConv -->|Found| ProcessMsg[Process Message]
+    OldConv -->|Not Found| LogError4[Log No Agent]
     NewConv --> ProcessMsg
-
-    ProcessMsg --> GetHandler[Get HandlerType from Source<br/>Calculate Message Weight]
-    GetHandler -->|Valid Handler| CheckAgent{Agent Assignment Needed?}
-    GetHandler -->|Invalid Handler| LogError5[Log Unknown Source & Exit]
-
-    CheckAgent -->|New Conversation| FindAgent[Find and Assign Agent]
-    CheckAgent -->|Existing Conversation| StoreMsg[Store Message for Agent]
-
-    FindAgent --> GetAgents[Get All Agents from Redis]
-    GetAgents --> FilterAgents[Filter Feasible Agents<br/>- Status = AVAILABLE<br/>- Has required skill<br/>- Has enough scope]
-
-    FilterAgents -->|Agents Found| SelectAgent[Select Agent with<br/>Longest Free Time]
-    FilterAgents -->|No Agents| QueueMsg[Queue Message by Priority<br/>High/Medium/Low]
-
-    SelectAgent --> UpdateAgent[Update Agent Data<br/>- Reduce available scope<br/>- Update status if needed<br/>- Update contact types<br/>- Set BUSYSINCE]
-    UpdateAgent --> SaveConv[Save Conversation Mapping<br/>conversation:ID → agentId]
+    ProcessMsg --> GetHandler[Get Handler Type]
+    GetHandler -->|Valid| CheckAgent{Agent Assignment}
+    GetHandler -->|Invalid| LogError5[Log Unknown Source]
+    CheckAgent -->|New| FindAgent[Find Agent]
+    CheckAgent -->|Existing| StoreMsg[Store Message]
+    FindAgent --> GetAgents[Get All Agents]
+    GetAgents --> FilterAgents[Filter Agents]
+    FilterAgents -->|Found| SelectAgent[Select Agent]
+    FilterAgents -->|None| QueueMsg[Queue Message]
+    SelectAgent --> UpdateAgent[Update Agent]
+    UpdateAgent --> SaveConv[Save Mapping]
     SaveConv --> StoreMsg
-
-    StoreMsg --> NotifyAgent[Notify Agent Endpoint<br/>HTTP POST]
+    StoreMsg --> NotifyAgent[Notify Agent]
     QueueMsg --> End([End])
     NotifyAgent --> End
     LogError1 --> End
@@ -158,57 +148,123 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Start([Process Pending Messages]) --> Count[Count Total Pending Messages]
-
-    Count -->|0 messages| Exit([Exit - No Messages])
-    Count -->| N messages| ProcessHigh[Process High Priority Queue]
-
-    ProcessHigh --> CheckHighResult{Any Processed?}
-    CheckHighResult -->|No| WarnNoAgents[Warn: No Agents Available<br/>Skip Lower Priorities]
-    CheckHighResult -->|Yes| ProcessMedium[Process Medium Priority Queue]
-
-    ProcessMedium --> CheckMediumResult{Any Processed?}
-    CheckMediumResult -->|No| WarnNoAgents
-    CheckMediumResult -->|Yes| ProcessLow[Process Low Priority Queue]
-
-    ProcessLow --> Summary[Show Processing Summary<br/>- Total Processed<br/>- Remaining Messages]
-    WarnNoAgents --> Summary
-
-    Summary --> ShowRemaining{Any Remaining?}
-    ShowRemaining -->|Yes| DisplayRemaining[Display Remaining Messages<br/>by Priority with Wait Times]
-    ShowRemaining -->|No| Complete([Processing Complete])
+    Start([Process Pending Messages]) --> Count[Count Messages]
+    Count -->|0| Exit([Exit])
+    Count -->|N| ProcessHigh[Process High Priority]
+    ProcessHigh --> CheckHigh{Any Processed}
+    CheckHigh -->|No| WarnHigh[No Agents Available]
+    CheckHigh -->|Yes| ProcessMedium[Process Medium Priority]
+    ProcessMedium --> CheckMedium{Any Processed}
+    CheckMedium -->|No| WarnMedium[No Agents Available]
+    CheckMedium -->|Yes| ProcessLow[Process Low Priority]
+    ProcessLow --> Summary[Show Summary]
+    WarnHigh --> Summary
+    WarnMedium --> Summary
+    Summary --> ShowRemaining{Messages Remaining}
+    ShowRemaining -->|Yes| DisplayRemaining[Display Details]
+    ShowRemaining -->|No| Complete([Complete])
     DisplayRemaining --> Complete
+```
 
-    subgraph "Queue Processing Logic"
-        QStart([Process Queue]) --> FindMatch[Find Message Matching<br/>Available Agent Skills]
-        FindMatch -->|Found| RemoveMsg[Remove Message from Queue]
-        FindMatch -->|Not Found| QEnd([Queue Processing Done])
-        RemoveMsg --> AssignAgent[Assign Agent & Store Message]
-        AssignAgent --> QStart
+## Individual Queue Processing Flow
+
+
+```mermaid
+flowchart TD
+    StartQueue([Process Specific Queue]) --> InitLoop[Initialize Loop Counter<br/>maxAttempts = queue length]
+
+    InitLoop --> CheckLoop{Queue has messages<br/>AND maxAttempts > 0?}
+    CheckLoop -->|No| EndQueue([Queue Processing Complete])
+
+    CheckLoop -->|Yes| ScanMessages[Scan All Messages in Queue<br/>for Agent-Message Match]
+
+    ScanMessages --> LoopMessages[For each message index 0 to N]
+    LoopMessages --> GetMessage[Get message at index]
+    GetMessage --> ValidMessage{Valid JSON<br/>Message?}
+
+    ValidMessage -->|No| RemoveInvalid[Remove Invalid Message<br/>Continue to Next]
+    ValidMessage -->|Yes| GetSource[Extract Source & Calculate<br/>Message Weight]
+
+    GetSource --> ValidSource{Valid Source<br/>Type?}
+    ValidSource -->|No| RemoveInvalidSource[Log Error & Remove<br/>Continue to Next]
+    ValidSource -->|Yes| CheckAgents[Check if Any Agent<br/>Can Handle This Message]
+
+    CheckAgents -->|No Agents| NextMessage[Continue to Next Message<br/>in Queue]
+    CheckAgents -->|Agent Available| ProcessMessage[Remove Message from Queue<br/>& Process It]
+
+    ProcessMessage --> AssignAgent[Find & Assign Agent<br/>via KafkaConsumerService]
+    AssignAgent --> UpdateMapping[Update Conversation Mapping<br/>conversation:ID → agentId]
+    UpdateMapping --> StoreForAgent[Store Message for Agent<br/>agent:ID:messages]
+    StoreForAgent --> LogSuccess[Log Success with Wait Time]
+    LogSuccess --> IncrementProcessed[Increment Processed Count<br/>& Return TRUE]
+
+    NextMessage --> MoreMessages{More Messages<br/>in Queue?}
+    MoreMessages -->|Yes| LoopMessages
+    MoreMessages -->|No| NoMatches[Return FALSE<br/>No processable messages]
+
+    RemoveInvalid --> NextMessage
+    RemoveInvalidSource --> NextMessage
+
+    IncrementProcessed --> DecrementAttempts[Decrement maxAttempts<br/>Continue Loop]
+    NoMatches --> EndQueue
+
+    DecrementAttempts --> CheckLoop
+```
+
+## Agent Feasibility Check Flow
+
+```mermaid
+flowchart TD
+    StartCheck([Check if Any Agent Can Handle]) --> CreateService[Create KafkaConsumerService<br/>with Reflection]
+
+    CreateService --> GetAllAgents[Call getAllAgents Method<br/>via Reflection]
+    GetAllAgents --> FilterAgents[Call filterFeasibleAgents<br/>with source & weight]
+
+    FilterAgents --> CheckCount{Count of<br/>Feasible Agents > 0?}
+    CheckCount -->|Yes| ReturnTrue[Return TRUE<br/>Message can be processed]
+    CheckCount -->|No| ReturnFalse[Return FALSE<br/>No available agents]
+
+    subgraph "Feasibility Criteria (in KafkaConsumerService)"
+        FC1[Agent STATUS = 'AVAILABLE']
+        FC2[Agent has required SKILL]
+        FC3[Agent AVAILABLE_SCOPE ≥ weight]
     end
+
+    FilterAgents -.-> FC1
+    FC1 -.-> FC2
+    FC2 -.-> FC3
+```
+
+## Message Processing Sequence
+
+```mermaid
+graph LR
+    A[ProcessPendingMessages] --> B[Get Queue Length]
+    B --> C[Scan Messages]
+    C --> D[Check Agent Availability]
+    D --> E[Process or Skip]
+    E --> F[Update Counters]
+    F --> G[Continue or Exit]
 ```
 
 ## Redis Data Structure
 
 ```mermaid
 graph TD
-    subgraph "Redis Keys Structure"
-        subgraph "Agent Data"
-            A1["agent:{agentId}<br/>Hash containing:<br/>- AGENT_ID<br/>- STATUS (AVAILABLE/OCCUPIED)<br/>- SKILL (array)<br/>- AVAILABLE_SCOPE<br/>- CONTACT_TYPE (array)<br/>- BUSYSINCE (timestamp)"]
+    subgraph RedisKeys [Redis Keys]
+        subgraph AgentData [Agent Data]
+            A1[agent:ID - Hash with status, skills, scope]
         end
-
-        subgraph "Conversation Mapping"
-            C1["conversation:{conversationId}<br/>String: agentId"]
+        subgraph ConversationMapping [Conversation Mapping]
+            C1[conversation:ID - String with agentId]
         end
-
-        subgraph "Agent Messages"
-            M1["agent:{agentId}:messages<br/>List of JSON messages"]
+        subgraph AgentMessages [Agent Messages]
+            M1[agent:ID:messages - List of JSON]
         end
-
-        subgraph "Priority Queues"
-            Q1["pending_messages_high<br/>List of JSON messages"]
-            Q2["pending_messages_medium<br/>List of JSON messages"]
-            Q3["pending_messages_low<br/>List of JSON messages"]
+        subgraph PriorityQueues [Priority Queues]
+            Q1[pending_messages_high]
+            Q2[pending_messages_medium]
+            Q3[pending_messages_low]
         end
     end
 ```
