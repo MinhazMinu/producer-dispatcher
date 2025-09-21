@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
+use App\Enums\MessagePriority;
+use Carbon\Carbon;
+
+class RedisViewController extends Controller
+{
+    public function index()
+    {
+        try {
+            $data = [
+                'agents' => $this->getAllAgents(),
+                'pendingMessages' => $this->getPendingMessages(),
+                'systemStats' => $this->getSystemStats(),
+                'lastUpdated' => now()->format('Y-m-d H:i:s')
+            ];
+
+            return view('redis_data', $data);
+        } catch (\Exception $e) {
+            return view('redis_data', [
+                'error' => 'Failed to fetch Redis data: ' . $e->getMessage(),
+                'agents' => [],
+                'pendingMessages' => [],
+                'systemStats' => [],
+                'lastUpdated' => now()->format('Y-m-d H:i:s')
+            ]);
+        }
+    }
+
+    /**
+     * Get all agents from Redis with their current status
+     */
+    private function getAllAgents(): array
+    {
+        $agents = [];
+        $prefix = config('database.redis.options.prefix', '');
+
+        // Get agent keys - looking for pattern: omnitirix_agent:*
+        $agentKeys = Redis::keys('agent:*');
+
+        foreach ($agentKeys as $key) {
+            // Remove prefix to get clean key
+            $cleanKey = str_replace($prefix, '', $key);
+            $agentData = Redis::hGetAll($cleanKey);
+
+            if (!empty($agentData)) {
+                // Parse contact types if it's a string
+                if (isset($agentData['CONTACT_TYPE']) && is_string($agentData['CONTACT_TYPE'])) {
+                    $agentData['CONTACT_TYPE'] = json_decode($agentData['CONTACT_TYPE'], true) ?: [];
+                }
+                if (isset($agentData['SKILL']) && is_string($agentData['SKILL'])) {
+                    $agentData['SKILL'] = json_decode($agentData['SKILL'], true) ?: [];
+                }
+
+                // Calculate busy duration
+                if (isset($agentData['BUSYSINCE']) && $agentData['STATUS'] !== 'AVAILABLE') {
+                    $busySince = Carbon::parse($agentData['BUSYSINCE']);
+                    $agentData['BUSY_DURATION'] = $busySince->diffForHumans(null, true);
+                } else {
+                    $agentData['BUSY_DURATION'] = null;
+                }
+
+                // Get message count for this agent
+                $messageCount = Redis::lLen("agent:{$agentData['AGENT_ID']}:messages");
+                $agentData['MESSAGE_COUNT'] = $messageCount;
+
+                $agents[] = $agentData;
+            }
+        }
+
+        // Sort agents by ID for consistent display
+        usort($agents, function ($a, $b) {
+            return (int)$a['AGENT_ID'] <=> (int)$b['AGENT_ID'];
+        });
+
+        return $agents;
+    }
+
+    /**
+     * Get pending messages from all priority queues
+     */
+    private function getPendingMessages(): array
+    {
+        $pendingMessages = [];
+
+        $priorities = [
+            MessagePriority::High,
+            MessagePriority::Medium,
+            MessagePriority::Low
+        ];
+
+        foreach ($priorities as $priority) {
+            $queueKey = $priority->queueKey();
+            $queueLength = Redis::lLen($queueKey);
+
+            $messages = [];
+            if ($queueLength > 0) {
+                // Get first 10 messages from each queue for display
+                $messageLimit = min(10, $queueLength);
+                for ($i = 0; $i < $messageLimit; $i++) {
+                    $messageJson = Redis::lIndex($queueKey, $i);
+                    if ($messageJson) {
+                        $message = json_decode($messageJson, true);
+                        if ($message) {
+                            // Calculate wait time
+                            if (isset($message['queued_at'])) {
+                                $queuedAt = Carbon::parse($message['queued_at']);
+                                $message['wait_time'] = $queuedAt->diffForHumans(null, true);
+                            } else {
+                                $message['wait_time'] = 'Unknown';
+                            }
+                            $messages[] = $message;
+                        }
+                    }
+                }
+            }
+
+            $pendingMessages[] = [
+                'priority' => $priority->value,
+                'label' => $priority->label(),
+                'queue_key' => $queueKey,
+                'total_count' => $queueLength,
+                'messages' => $messages,
+                'showing_count' => count($messages)
+            ];
+        }
+
+        return $pendingMessages;
+    }
+
+    /**
+     * Get system statistics
+     */
+    private function getSystemStats(): array
+    {
+        $agents = $this->getAllAgents();
+
+        $availableAgents = array_filter($agents, function ($agent) {
+            return $agent['STATUS'] === 'AVAILABLE';
+        });
+
+        $busyAgents = array_filter($agents, function ($agent) {
+            return $agent['STATUS'] === 'BUSY';
+        });
+
+        $totalPendingMessages = 0;
+        foreach ([MessagePriority::High, MessagePriority::Medium, MessagePriority::Low] as $priority) {
+            $totalPendingMessages += Redis::lLen($priority->queueKey());
+        }
+
+        // Get total messages being processed
+        $totalMessagesInProcess = 0;
+        foreach ($agents as $agent) {
+            $totalMessagesInProcess += $agent['MESSAGE_COUNT'] ?? 0;
+        }
+
+        // Calculate average scope utilization
+        $totalMaxScope = 0;
+        $totalUsedScope = 0;
+        foreach ($agents as $agent) {
+            $maxScope = (int)($agent['MAX_SCOPE'] ?? 0);
+            $availableScope = (int)($agent['AVAILABLE_SCOPE'] ?? 0);
+            $totalMaxScope += $maxScope;
+            $totalUsedScope += ($maxScope - $availableScope);
+        }
+
+        $scopeUtilization = $totalMaxScope > 0 ? round(($totalUsedScope / $totalMaxScope) * 100, 1) : 0;
+
+        return [
+            'total_agents' => count($agents),
+            'available_agents' => count($availableAgents),
+            'busy_agents' => count($busyAgents),
+            'total_pending_messages' => $totalPendingMessages,
+            'messages_in_process' => $totalMessagesInProcess,
+            'scope_utilization' => $scopeUtilization,
+            'redis_connected' => $this->isRedisConnected()
+        ];
+    }
+
+    /**
+     * Check Redis connection status
+     */
+    private function isRedisConnected(): bool
+    {
+        try {
+            Redis::ping();
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+}

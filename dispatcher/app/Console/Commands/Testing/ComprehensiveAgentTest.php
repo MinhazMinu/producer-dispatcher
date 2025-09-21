@@ -124,7 +124,7 @@ class ComprehensiveAgentTest extends Command
         $this->info("\n✅ Comprehensive test completed!");
         $this->showFinalSummary();
 
-        Redis::flushdb();
+        // Redis::flushdb();
 
         return 0;
     }
