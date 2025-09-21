@@ -15,6 +15,7 @@ class RedisViewController extends Controller
             $data = [
                 'agents' => $this->getAllAgents(),
                 'pendingMessages' => $this->getPendingMessages(),
+                'conversationMappings' => $this->getConversationMappings(),
                 'systemStats' => $this->getSystemStats(),
                 'lastUpdated' => now()->format('Y-m-d H:i:s')
             ];
@@ -25,6 +26,7 @@ class RedisViewController extends Controller
                 'error' => 'Failed to fetch Redis data: ' . $e->getMessage(),
                 'agents' => [],
                 'pendingMessages' => [],
+                'conversationMappings' => [],
                 'systemStats' => [],
                 'lastUpdated' => now()->format('Y-m-d H:i:s')
             ]);
@@ -170,15 +172,72 @@ class RedisViewController extends Controller
 
         $scopeUtilization = $totalMaxScope > 0 ? round(($totalUsedScope / $totalMaxScope) * 100, 1) : 0;
 
+        // Get conversation mappings count
+        $conversationMappings = $this->getConversationMappings();
+
         return [
             'total_agents' => count($agents),
             'available_agents' => count($availableAgents),
             'busy_agents' => count($busyAgents),
             'total_pending_messages' => $totalPendingMessages,
             'messages_in_process' => $totalMessagesInProcess,
+            'active_conversations' => count($conversationMappings),
             'scope_utilization' => $scopeUtilization,
             'redis_connected' => $this->isRedisConnected()
         ];
+    }
+
+    /**
+     * Get conversation to agent mappings
+     */
+    private function getConversationMappings(): array
+    {
+        $mappings = [];
+        $prefix = config('database.redis.options.prefix', '');
+
+        // Get conversation keys - looking for pattern: conversation:*
+        $conversationKeys = Redis::keys('conversation:*');
+
+        foreach ($conversationKeys as $key) {
+            // Remove prefix to get clean key
+            $cleanKey = str_replace($prefix, '', $key);
+            $agentId = Redis::get($cleanKey);
+
+            if ($agentId) {
+                // Extract conversation ID from the key (remove 'conversation:' prefix)
+                $conversationId = str_replace('conversation:', '', $cleanKey);
+
+                // Get agent data for additional context
+                $agentData = Redis::hGetAll("agent:{$agentId}");
+
+                $mappings[] = [
+                    'conversation_id' => $conversationId,
+                    'agent_id' => $agentId,
+                    'agent_status' => $agentData['STATUS'] ?? 'Unknown',
+                    'agent_available_scope' => $agentData['AVAILABLE_SCOPE'] ?? 0,
+                    'agent_max_scope' => $agentData['MAX_SCOPE'] ?? 0,
+                    'mapped_at' => $this->getConversationMappedTime($conversationId),
+                    'message_count' => Redis::lLen("agent:{$agentId}:messages")
+                ];
+            }
+        }
+
+        // Sort by conversation ID for consistent display
+        usort($mappings, function ($a, $b) {
+            return strcmp($a['conversation_id'], $b['conversation_id']);
+        });
+
+        return $mappings;
+    }
+
+    /**
+     * Get when a conversation was mapped (approximate from agent busy time)
+     */
+    private function getConversationMappedTime(string $conversationId): string
+    {
+        // Since we don't store mapping timestamp, we'll use agent's BUSYSINCE as approximation
+        // This is not perfect but gives some temporal context
+        return 'Recently'; // Placeholder - could be enhanced with actual timestamp storage
     }
 
     /**

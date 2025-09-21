@@ -333,6 +333,10 @@
                 <div class="stat-label">Messages in Process</div>
             </div>
             <div class="stat-card">
+                <div class="stat-value stat-pending">{{ $systemStats['active_conversations'] ?? 0 }}</div>
+                <div class="stat-label">Active Conversations</div>
+            </div>
+            <div class="stat-card">
                 <div class="stat-value">{{ $systemStats['scope_utilization'] ?? 0 }}%</div>
                 <div class="stat-label">Scope Utilization</div>
                 <div class="progress-bar">
@@ -397,51 +401,7 @@
             @endif
         </div>
 
-        <!-- Pending Messages Section -->
-        {{-- <div class="section">
-            <h2>📋 Pending Message Queues</h2>
 
-            @if(empty($pendingMessages))
-                <div class="no-data">No pending message data available</div>
-            @else
-                @foreach($pendingMessages as $queue)
-                    <div class="queue-section">
-                        <div class="queue-header queue-{{ $queue['priority'] }}">
-                            <span>{{ $queue['label'] }}</span>
-                            <span>{{ $queue['total_count'] }} messages</span>
-                        </div>
-
-                        @if($queue['total_count'] > 0)
-                            <div class="message-list">
-                                @foreach($queue['messages'] as $message)
-                                    <div class="message-item">
-                                        <div class="message-header">
-                                            <span>{{ $message['conversationId'] ?? 'Unknown' }}</span>
-                                            <span class="wait-time">{{ $message['wait_time'] ?? 'Unknown' }}</span>
-                                        </div>
-                                        <div class="message-details">
-                                            <strong>Source:</strong> {{ $message['source'] ?? 'Unknown' }} |
-                                            <strong>Sender:</strong> {{ $message['sender'] ?? 'Unknown' }}
-                                            @if(isset($message['traceId']))
-                                                <br><strong>Trace ID:</strong> {{ $message['traceId'] }}
-                                            @endif
-                                        </div>
-                                    </div>
-                                @endforeach
-
-                                @if($queue['total_count'] > $queue['showing_count'])
-                                    <div class="no-data">
-                                        ... and {{ $queue['total_count'] - $queue['showing_count'] }} more messages
-                                    </div>
-                                @endif
-                            </div>
-                        @else
-                            <div class="no-data">No messages in this queue</div>
-                        @endif
-                    </div>
-                @endforeach
-            @endif
-        </div> --}}
     </div>
 
     <div class="sub-content">
@@ -491,6 +451,42 @@
                 @endforeach
             @endif
         </div>
+
+        {{-- conversation mapping with agent  --}}
+        <div class="section">
+            <h2>💬 Conversation → Agent Mappings ({{ count($conversationMappings ?? []) }} active)</h2>
+
+            @if(empty($conversationMappings))
+                <div class="no-data">No active conversation mappings found</div>
+            @else
+                <div class="message-list" style="max-height: 400px;">
+                    @foreach($conversationMappings as $mapping)
+                        <div class="message-item">
+                            <div class="message-header">
+                                <span>🗨️ {{ $mapping['conversation_id'] }}</span>
+                                <span class="status-badge status-{{ strtolower($mapping['agent_status'] ?? 'unknown') }}">
+                                    Agent {{ $mapping['agent_id'] }}
+                                </span>
+                            </div>
+                            <div class="message-details">
+                                {{-- <strong>Status:</strong> {{ $mapping['agent_status'] ?? 'Unknown' }} | --}}
+                                <strong>Scope:</strong> {{ $mapping['agent_available_scope'] ?? 0 }}/{{ $mapping['agent_max_scope'] ?? 0 }} |
+                                <strong>Messages:</strong> {{ $mapping['message_count'] ?? 0 }}
+                                <br>
+                                {{-- <strong>Mapped:</strong> {{ $mapping['mapped_at'] ?? 'Unknown' }} --}}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @if(count($conversationMappings) > 10)
+                    <div class="no-data" style="margin-top: 10px;">
+                        Showing first {{ min(10, count($conversationMappings)) }} mappings
+                    </div>
+                @endif
+            @endif
+        </div>
+
     </div>
 
 
