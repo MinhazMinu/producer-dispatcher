@@ -34,6 +34,43 @@ class RedisViewController extends Controller
     }
 
     /**
+     * Show agent details by status
+     */
+    public function agentsByStatus(string $status)
+    {
+        try {
+            $allAgents = $this->getAllAgents();
+
+            $filteredAgents = array_filter($allAgents, function ($agent) use ($status) {
+                switch (strtolower($status)) {
+                    case 'total':
+                        return true;
+                    case 'available':
+                        return $agent['STATUS'] === 'AVAILABLE';
+                    case 'occupied':
+                        return $agent['STATUS'] === 'OCCUPIED';
+                    case 'break':
+                        return $agent['STATUS'] === 'BREAK';
+                    default:
+                        return false;
+                }
+            });
+
+            $data = [
+                'agents' => array_values($filteredAgents),
+                'statusFilter' => ucfirst($status),
+                'totalCount' => count($filteredAgents),
+                'systemStats' => $this->getSystemStats(),
+                'lastUpdated' => now()->format('Y-m-d H:i:s')
+            ];
+
+            return view('agent_details', $data);
+        } catch (\Exception $e) {
+            return redirect()->route('redis.dashboard')->with('error', 'Failed to fetch agent details: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Get all agents from Redis with their current status
      */
     private function getAllAgents(): array
@@ -145,8 +182,12 @@ class RedisViewController extends Controller
             return $agent['STATUS'] === 'AVAILABLE';
         });
 
-        $busyAgents = array_filter($agents, function ($agent) {
-            return $agent['STATUS'] === 'BUSY';
+        $occupiedAgents = array_filter($agents, function ($agent) {
+            return $agent['STATUS'] === 'OCCUPIED';
+        });
+
+        $breakAgents = array_filter($agents, function ($agent) {
+            return $agent['STATUS'] === 'BREAK';
         });
 
         $totalPendingMessages = 0;
@@ -178,7 +219,8 @@ class RedisViewController extends Controller
         return [
             'total_agents' => count($agents),
             'available_agents' => count($availableAgents),
-            'busy_agents' => count($busyAgents),
+            'occupied_agents' => count($occupiedAgents),
+            'break_agents' => count($breakAgents),
             'total_pending_messages' => $totalPendingMessages,
             'messages_in_process' => $totalMessagesInProcess,
             'active_conversations' => count($conversationMappings),

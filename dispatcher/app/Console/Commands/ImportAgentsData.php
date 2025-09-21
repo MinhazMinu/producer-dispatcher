@@ -91,7 +91,7 @@ class ImportAgentsData extends Command
                 "AGENT_ID" => "7",
                 "AGENT_TYPE" => "NORMAL",
                 "STATUS" => "OCCUPIED",
-                "MAX_SCOPE" => 3,
+                "MAX_SCOPE" => 4,
                 "AVAILABLE_SCOPE" => 0,
                 "CONTACT_TYPE" => ["whatsapp", "email", "facebook"],
                 "SKILL" => ["facebook", "whatsapp", "email"],

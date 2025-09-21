@@ -37,6 +37,9 @@
         .last-updated {
             color: #7f8c8d;
             font-size: 1.1em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .auto-refresh-indicator {
@@ -79,10 +82,22 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             text-align: center;
             transition: transform 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
         }
 
         .stat-card:hover {
             transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card.clickable {
+            border: 2px solid transparent;
+        }
+
+        .stat-card.clickable:hover {
+            border-color: #3498db;
         }
 
         .stat-value {
@@ -98,6 +113,9 @@
 
         .stat-available { color: #27ae60; }
         .stat-busy { color: #e74c3c; }
+        .stat-occupied { color: #e74c3c; }
+        .stat-break { color: #f39c12; }
+        .stat-total { color: #2c3e50; }
         .stat-pending { color: #f39c12; }
         .stat-processing { color: #3498db; }
 
@@ -152,9 +170,14 @@
             background: #d5f4e6;
         }
 
-        .agent-card.busy {
+        .agent-card.occupied {
             border-color: #e74c3c;
             background: #fadbd8;
+        }
+
+        .agent-card.break {
+            border-color: #f39c12;
+            background: #fef9e7;
         }
 
         .agent-header {
@@ -182,8 +205,13 @@
             color: white;
         }
 
-        .status-busy {
+        .status-occupied {
             background: #e74c3c;
+            color: white;
+        }
+
+        .status-break {
+            background: #f39c12;
             color: white;
         }
 
@@ -301,10 +329,11 @@
 </head>
 <body>
     <div class="dashboard-header">
-        <h1>🔴 Redis Dashboard</h1>
         <div class="last-updated">
-            Last Updated: {{ $lastUpdated }}
-            <span class="auto-refresh-indicator">Auto-refresh: 5s</span>
+        <span>🔴 Redis Dashboard</span>
+        <span class="auto-refresh-indicator">
+            Auto-refresh: 5s
+        </span>
         </div>
     </div>
 
@@ -316,19 +345,27 @@
 
     @if(isset($systemStats) && !empty($systemStats))
         <div class="stats-overview">
-            <div class="stat-card">
+            <a href="{{ route('redis.agents.status', 'total') }}" class="stat-card clickable">
+                <div class="stat-value stat-total">{{ $systemStats['total_agents'] ?? 0 }}</div>
+                <div class="stat-label">Total Agents</div>
+            </a>
+            <a href="{{ route('redis.agents.status', 'available') }}" class="stat-card clickable">
                 <div class="stat-value stat-available">{{ $systemStats['available_agents'] ?? 0 }}</div>
                 <div class="stat-label">Available Agents</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-value stat-busy">{{ $systemStats['busy_agents'] ?? 0 }}</div>
-                <div class="stat-label">Busy Agents</div>
-            </div>
+            </a>
+            <a href="{{ route('redis.agents.status', 'occupied') }}" class="stat-card clickable">
+                <div class="stat-value stat-occupied">{{ $systemStats['occupied_agents'] ?? 0 }}</div>
+                <div class="stat-label">Occupied Agents</div>
+            </a>
+            <a href="{{ route('redis.agents.status', 'break') }}" class="stat-card clickable">
+                <div class="stat-value stat-break">{{ $systemStats['break_agents'] ?? 0 }}</div>
+                <div class="stat-label">In Break</div>
+            </a>
             <div class="stat-card">
                 <div class="stat-value stat-pending">{{ $systemStats['total_pending_messages'] ?? 0 }}</div>
                 <div class="stat-label">Pending Messages</div>
             </div>
-            <div class="stat-card">
+            {{-- <div class="stat-card">
                 <div class="stat-value stat-processing">{{ $systemStats['messages_in_process'] ?? 0 }}</div>
                 <div class="stat-label">Messages in Process</div>
             </div>
@@ -342,7 +379,7 @@
                 <div class="progress-bar">
                     <div class="progress-fill" style="width: {{ $systemStats['scope_utilization'] ?? 0 }}%"></div>
                 </div>
-            </div>
+            </div> --}}
             <div class="stat-card">
                 <div class="stat-value {{ ($systemStats['redis_connected'] ?? false) ? 'stat-available' : 'stat-busy' }}">
                     {{ ($systemStats['redis_connected'] ?? false) ? '✅' : '❌' }}
@@ -352,7 +389,7 @@
         </div>
     @endif
 
-    <div class="main-content">
+    {{-- <div class="main-content">
         <!-- Agents Section -->
         <div class="section">
             <h2>🤖 Agent Status ({{ count($agents ?? []) }} agents)</h2>
@@ -402,7 +439,7 @@
         </div>
 
 
-    </div>
+    </div> --}}
 
     <div class="sub-content">
 
