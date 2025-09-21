@@ -513,6 +513,10 @@ class KafkaConsumerService
      */
     protected function notifyAgentEndpoint(string|int $agentId, array $messageData): void
     {
+        Log::info("Notifying agent endpoint", [
+            'agentId' => $agentId,
+            "messageData" => $messageData
+        ]);
         try {
             $endpoint = config('services.agent.endpoint');
             $timeout = config('services.agent.timeout', 30);
@@ -539,6 +543,7 @@ class KafkaConsumerService
                     'endpoint' => $endpoint,
                     'conversationId' => $messageData['conversationId'],
                     'source' => $messageData['source'],
+                    'messageData' => $messageData,
                     'response_status' => $response->status(),
                     'response_body' => $response->body()
                 ]);
