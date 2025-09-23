@@ -4,11 +4,36 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Artisan;
 use App\Enums\MessagePriority;
 use Carbon\Carbon;
 
 class RedisViewController extends Controller
 {
+    /**
+     * Run the redis:import-agents command
+     */
+    public function importAgents(Request $request)
+    {
+        try {
+            Artisan::call('redis:import-agents');
+            return redirect()->route('redis.dashboard')->with('success', 'Agents imported into Redis successfully.');
+        } catch (\Exception $e) {
+            return redirect()->route('redis.dashboard')->with('error', 'Import failed: ' . $e->getMessage());
+        }
+    }
+    /**
+     * Flush the Redis DB
+     */
+    public function flushdb(Request $request)
+    {
+        try {
+            Redis::flushdb();
+            return redirect()->route('redis.dashboard')->with('success', 'Redis FLUSHDB successful.');
+        } catch (\Exception $e) {
+            return redirect()->route('redis.dashboard')->with('error', 'Redis FLUSHDB failed: ' . $e->getMessage());
+        }
+    }
     public function index()
     {
         try {

@@ -330,10 +330,20 @@
 <body>
     <div class="dashboard-header">
         <div class="last-updated">
-        <span>🔴 Redis Dashboard</span>
-        <span class="auto-refresh-indicator">
-            Auto-refresh: 5s
-        </span>
+            <span>🔴 Redis Dashboard</span>
+            <span class="auto-refresh-indicator">
+                Auto-refresh: 5s
+            </span>
+            <span>
+            <form method="POST" action="{{ route('redis.flushdb') }}" style="display:inline; margin-left:20px;">
+                @csrf
+                <button type="submit" onclick="return confirm('Are you sure you want to FLUSHDB? This will delete all data in Redis!');" style="background:#e74c3c;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;font-weight:bold;">Flush Redis DB</button>
+            </form>
+            <form method="POST" action="{{ route('redis.importAgents') }}" style="display:inline; margin-left:10px;">
+                @csrf
+                <button type="submit" onclick="return confirm('Import sample agents data into Redis?');" style="background:#3498db;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;font-weight:bold;">Import Agents Data</button>
+            </form>
+            </span>
         </div>
     </div>
 

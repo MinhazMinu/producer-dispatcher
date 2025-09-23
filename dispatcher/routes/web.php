@@ -14,9 +14,12 @@ Route::prefix('api/v1')->group(function () {
     Route::get('/messages/queue-status', [MessageAcknowledgmentController::class, 'getQueueStatus']);
 });
 
+
 // Redis Dashboard routes
 Route::get('/redis-dashboard', [RedisViewController::class, 'index'])->name('redis.dashboard');
 Route::get('/redis-dashboard/agents/{status}', [RedisViewController::class, 'agentsByStatus'])->name('redis.agents.status');
+Route::post('/redis-dashboard/flushdb', [RedisViewController::class, 'flushdb'])->name('redis.flushdb');
+Route::post('/redis-dashboard/import-agents', [RedisViewController::class, 'importAgents'])->name('redis.importAgents');
 
 // Legacy route for backward compatibility
 Route::get('/redis-data', [RedisViewController::class, 'index']);
