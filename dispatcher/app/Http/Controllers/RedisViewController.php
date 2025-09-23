@@ -7,9 +7,40 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Artisan;
 use App\Enums\MessagePriority;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class RedisViewController extends Controller
 {
+    /**
+     * Run all edge case tests and show output
+     */
+    public function runEdgeCases(Request $request)
+    {
+        try {
+            $output = Artisan::call('test:edge-cases');
+
+            $result = Artisan::output();
+            return redirect()->route('redis.dashboard')->with('edgecase_output', $result);
+        } catch (\Exception $e) {
+            return redirect()->route('redis.dashboard')->with('error', 'Edge case test failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Run a specific edge case test by number
+     */
+    public function runEdgeCase(Request $request, $case)
+    {
+        try {
+            $output = Artisan::call('test:edge-cases-single', ['case' => $case]);
+            Log::info("Edge case output", ['output' => $output]);
+            $result = Artisan::output();
+            Log::info("Edge case output", ['result' => $result]);
+            return redirect()->route('redis.dashboard')->with('edgecase_output', $result);
+        } catch (\Exception $e) {
+            return redirect()->route('redis.dashboard')->with('error', 'Edge case test failed: ' . $e->getMessage());
+        }
+    }
     /**
      * Run the redis:import-agents command
      */

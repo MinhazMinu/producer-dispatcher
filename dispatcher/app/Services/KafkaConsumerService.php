@@ -521,11 +521,16 @@ class KafkaConsumerService
             $endpoint = config('services.agent.endpoint');
             $timeout = config('services.agent.timeout', 30);
 
+
             $payload = [
                 'source' => $messageData['source'],
                 'agentId' => $agentId,
+                'availableScope' => Redis::hGet("agent:{$agentId}", 'AVAILABLE_SCOPE'),
+                'maxScope' => Redis::hGet("agent:{$agentId}", 'MAX_SCOPE'),
                 'messageData' => $messageData
             ];
+
+            Log::info("endpoint payload", $payload);
 
             $response = Http::timeout($timeout)->post($endpoint, $payload);
 

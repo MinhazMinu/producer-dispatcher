@@ -329,12 +329,17 @@
 </head>
 <body>
     <div class="dashboard-header">
+    @if(session('edgecase_output'))
+        <div class="section" style="background:#f8f9fa;border:2px solid #8e44ad;color:#222;margin:20px 0;padding:20px;border-radius:10px;">
+            <h3 style="color:#8e44ad;">Edge Case Test Output</h3>
+            <pre style="white-space:pre-wrap;font-size:1em;line-height:1.5;background:#fff;border-radius:8px;padding:12px;border:1px solid #eee;max-height:400px;overflow:auto;">{{ session('edgecase_output') }}</pre>
+        </div>
+    @endif
         <div class="last-updated">
             <span>🔴 Redis Dashboard</span>
             <span class="auto-refresh-indicator">
                 Auto-refresh: 5s
             </span>
-            <span>
             <form method="POST" action="{{ route('redis.flushdb') }}" style="display:inline; margin-left:20px;">
                 @csrf
                 <button type="submit" onclick="return confirm('Are you sure you want to FLUSHDB? This will delete all data in Redis!');" style="background:#e74c3c;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;font-weight:bold;">Flush Redis DB</button>
@@ -343,7 +348,23 @@
                 @csrf
                 <button type="submit" onclick="return confirm('Import sample agents data into Redis?');" style="background:#3498db;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;font-weight:bold;">Import Agents Data</button>
             </form>
-            </span>
+        </div>
+    </div>
+
+    <div class="section" style="margin-top:20px;">
+        <h2>🧪 Edge Case Testing</h2>
+        <form method="POST" action="{{ route('redis.runEdgeCases') }}" style="display:inline;">
+            @csrf
+            <button type="submit" onclick="return confirm('Run ALL edge case tests? This may modify Redis data.');" style="background:#8e44ad;color:white;border:none;padding:8px 18px;border-radius:20px;cursor:pointer;font-weight:bold;">Run All Edge Case Tests</button>
+        </form>
+        <div style="margin-top:15px;">
+            <span style="font-weight:bold;">Run individual test case:</span>
+            @for($i=1; $i<=9; $i++)
+                <form method="POST" action="{{ route('redis.runEdgeCase', $i) }}" style="display:inline; margin-left:8px;">
+                    @csrf
+                    <button type="submit" onclick="return confirm('Run Test Case #{{ $i }}? This may modify Redis data.');" style="background:#2980b9;color:white;border:none;padding:6px 14px;border-radius:16px;cursor:pointer;font-weight:bold;">Test #{{ $i }}</button>
+                </form>
+            @endfor
         </div>
     </div>
 

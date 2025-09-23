@@ -1,8 +1,14 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MessageAcknowledgmentController;
 use App\Http\Controllers\RedisViewController;
+use App\Http\Controllers\TestingController;
+
+// Edge case testing routes
+Route::post('/redis-dashboard/run-edge-cases', [RedisViewController::class, 'runEdgeCases'])->name('redis.runEdgeCases');
+Route::post('/redis-dashboard/run-edge-case/{case}', [RedisViewController::class, 'runEdgeCase'])->name('redis.runEdgeCase');
 
 Route::get('/', function () {
     return view('welcome');
@@ -20,6 +26,11 @@ Route::get('/redis-dashboard', [RedisViewController::class, 'index'])->name('red
 Route::get('/redis-dashboard/agents/{status}', [RedisViewController::class, 'agentsByStatus'])->name('redis.agents.status');
 Route::post('/redis-dashboard/flushdb', [RedisViewController::class, 'flushdb'])->name('redis.flushdb');
 Route::post('/redis-dashboard/import-agents', [RedisViewController::class, 'importAgents'])->name('redis.importAgents');
+
+// Testing Dashboard routes
+Route::get('/testing-dashboard', [TestingController::class, 'index'])->name('testing.dashboard');
+Route::post('/testing-dashboard/run-all', [TestingController::class, 'runAllTests'])->name('testing.runAll');
+Route::post('/testing-dashboard/run-test', [TestingController::class, 'runTest'])->name('testing.runTest');
 
 // Legacy route for backward compatibility
 Route::get('/redis-data', [RedisViewController::class, 'index']);
