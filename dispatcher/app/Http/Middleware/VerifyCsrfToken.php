@@ -13,5 +13,8 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'api/*',
+        'testing-dashboard/run-all',
+        'testing-dashboard/run-test',
+        'testing-dashboard/get-arguments',
     ];
 }

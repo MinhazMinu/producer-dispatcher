@@ -74,6 +74,10 @@
                             <div x-show="testStates['{{ $testFile }}']?.running" class="spinner w-3 h-3"></div>
                             <span>Run</span>
                         </button>
+                        <button @click="showArgumentsModal('{{ $testFile }}')"
+                                class="bg-purple-500 hover:bg-purple-600 text-white px-3 py-1 rounded text-sm font-medium transition-colors">
+                            Args
+                        </button>
                         <button @click="viewResult('{{ $testFile }}')"
                                 x-show="testStates['{{ $testFile }}']?.hasResult"
                                 class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm font-medium transition-colors">
@@ -167,6 +171,57 @@
                 <div class="text-gray-400 text-sm mt-2">Run some tests to see results here</div>
             </div>
         </div>
+
+        <!-- Arguments Modal -->
+        <div x-show="showArgumentsForm" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" @click.self="closeArgumentsModal()">
+            <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+                <div class="mt-3">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-medium text-gray-900" x-text="'Arguments for ' + currentTestFile"></h3>
+                        <button @click="closeArgumentsModal()" class="text-gray-400 hover:text-gray-600">
+                            ✕
+                        </button>
+                    </div>
+
+                    <div class="mt-4">
+                        <div x-show="commandArguments.length === 0" class="text-gray-500 text-center py-4">
+                            No arguments required for this command
+                        </div>
+
+                        <div x-show="commandArguments.length > 0" class="space-y-4">
+                            <template x-for="arg in commandArguments" :key="arg.name">
+                                <div class="space-y-2">
+                                    <label class="block text-sm font-medium text-gray-700">
+                                        <span x-text="arg.name"></span>
+                                        <span x-show="arg.required" class="text-red-500">*</span>
+                                        <span x-show="arg.type === 'option'" class="text-blue-500 text-xs">(option)</span>
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        :placeholder="arg.default || arg.description"
+                                        x-model="argumentValues[arg.name]"
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+
+                                    <div x-show="arg.description" class="text-xs text-gray-500" x-text="arg.description"></div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button @click="closeArgumentsModal()"
+                                class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400 transition-colors">
+                            Cancel
+                        </button>
+                        <button @click="runTestWithArguments()"
+                                class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition-colors">
+                            Run Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -176,6 +231,10 @@
                 selectedResult: null,
                 isRunning: false,
                 testStates: {},
+                showArgumentsForm: false,
+                currentTestFile: '',
+                commandArguments: [],
+                argumentValues: {},
 
                 init() {
                     // Initialize test states
@@ -188,6 +247,17 @@
                     @endforeach
                 },
 
+                // Helper method to ensure test state is initialized
+                ensureTestState(testFile) {
+                    if (!this.testStates[testFile]) {
+                        this.testStates[testFile] = {
+                            running: false,
+                            hasResult: false,
+                            success: null
+                        };
+                    }
+                },
+
                 async runAllTests() {
                     this.isRunning = true;
                     this.results = [];
@@ -195,6 +265,7 @@
 
                     // Set all tests as running
                     Object.keys(this.testStates).forEach(testFile => {
+                        this.ensureTestState(testFile);
                         this.testStates[testFile].running = true;
                         this.testStates[testFile].hasResult = false;
                     });
@@ -231,12 +302,16 @@
                         this.isRunning = false;
                         // Set all running states to false
                         Object.keys(this.testStates).forEach(testFile => {
+                            this.ensureTestState(testFile);
                             this.testStates[testFile].running = false;
                         });
                     }
                 },
 
-                async runSingleTest(testFile) {
+                async runSingleTest(testFile, customArguments = null) {
+                    // Ensure test state is initialized
+                    this.ensureTestState(testFile);
+
                     this.testStates[testFile].running = true;
                     this.testStates[testFile].hasResult = false;
 
@@ -247,7 +322,10 @@
                                 'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                             },
-                            body: JSON.stringify({ test_file: testFile })
+                            body: JSON.stringify({
+                                test_file: testFile,
+                                arguments: customArguments || {}
+                            })
                         });
 
                         const data = await response.json();
@@ -275,6 +353,89 @@
                     } finally {
                         this.testStates[testFile].running = false;
                     }
+                },
+
+                async showArgumentsModal(testFile) {
+                    this.currentTestFile = testFile;
+                    this.argumentValues = {};
+
+                    console.log('Requesting arguments for test file:', testFile);
+
+                    try {
+                        const response = await fetch('/testing-dashboard/get-arguments', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                            },
+                            body: JSON.stringify({ test_file: testFile })
+                        });
+
+                        const data = await response.json();
+                        console.log('Arguments response:', data);
+
+                        if (data.success) {
+                            this.commandArguments = data.arguments;
+
+                            // Initialize argument values with defaults
+                            data.arguments.forEach(arg => {
+                                if (arg.default) {
+                                    this.argumentValues[arg.name] = arg.default;
+                                }
+                            });
+
+                            this.showArgumentsForm = true;
+                        } else {
+                            console.error('Failed to get arguments:', data);
+                            alert('Failed to get command arguments: ' + (data.error || 'Unknown error'));
+                        }
+                    } catch (error) {
+                        console.error('Error getting arguments:', error);
+                        alert('Failed to get command arguments: ' + error.message);
+                    }
+                },
+
+                closeArgumentsModal() {
+                    this.showArgumentsForm = false;
+                    this.currentTestFile = '';
+                    this.commandArguments = [];
+                    this.argumentValues = {};
+                },
+
+                async runTestWithArguments() {
+                    // Validate required arguments
+                    const missingRequired = this.commandArguments.filter(arg =>
+                        arg.required && (!this.argumentValues[arg.name] || this.argumentValues[arg.name].trim() === '')
+                    );
+
+                    if (missingRequired.length > 0) {
+                        alert('Please fill in all required arguments: ' + missingRequired.map(arg => arg.name).join(', '));
+                        return;
+                    }
+
+                    // Prepare arguments for the command
+                    const preparedArgs = {};
+                    this.commandArguments.forEach(arg => {
+                        const value = this.argumentValues[arg.name];
+                        if (value && value.trim() !== '') {
+                            if (arg.type === 'option') {
+                                preparedArgs['--' + arg.name] = value.trim();
+                            } else {
+                                preparedArgs[arg.name] = value.trim();
+                            }
+                        }
+                    });
+
+                    console.log('Running test with arguments:', {
+                        testFile: this.currentTestFile,
+                        arguments: preparedArgs
+                    });
+
+                    // Save the test file name before closing modal
+                    const testFileToRun = this.currentTestFile;
+
+                    this.closeArgumentsModal();
+                    await this.runSingleTest(testFileToRun, preparedArgs);
                 },
 
                 viewResult(testFile) {

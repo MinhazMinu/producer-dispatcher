@@ -29,8 +29,10 @@ Route::post('/redis-dashboard/import-agents', [RedisViewController::class, 'impo
 
 // Testing Dashboard routes
 Route::get('/testing-dashboard', [TestingController::class, 'index'])->name('testing.dashboard');
+Route::get('/testing-dashboard/debug-files', [TestingController::class, 'debugFiles'])->name('testing.debugFiles');
 Route::post('/testing-dashboard/run-all', [TestingController::class, 'runAllTests'])->name('testing.runAll');
 Route::post('/testing-dashboard/run-test', [TestingController::class, 'runTest'])->name('testing.runTest');
+Route::post('/testing-dashboard/get-arguments', [TestingController::class, 'getCommandArguments'])->name('testing.getArguments');
 
 // Legacy route for backward compatibility
 Route::get('/redis-data', [RedisViewController::class, 'index']);

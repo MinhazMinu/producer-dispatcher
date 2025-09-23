@@ -20,6 +20,20 @@ class TestingController extends Controller
     }
 
     /**
+     * Debug endpoint to check available test files
+     */
+    public function debugFiles()
+    {
+        $testFiles = $this->getTestFiles();
+        return response()->json([
+            'success' => true,
+            'files' => $testFiles,
+            'path' => app_path('Console/Commands/Testing'),
+            'path_exists' => File::exists(app_path('Console/Commands/Testing'))
+        ]);
+    }
+
+    /**
      * Run all test cases
      */
     public function runAllTests()
@@ -28,7 +42,7 @@ class TestingController extends Controller
         $results = [];
 
         foreach ($testFiles as $testFile) {
-            $results[] = $this->runSingleTest($testFile);
+            $results[] = $this->runSingleTest($testFile, []);
         }
 
         return response()->json([
@@ -43,22 +57,34 @@ class TestingController extends Controller
     public function runTest(Request $request)
     {
         $testFile = $request->input('test_file');
+        $arguments = $request->input('arguments', []);
 
-        if (!$testFile || !in_array($testFile, $this->getTestFiles())) {
+        // Debug logging
+        $availableFiles = $this->getTestFiles();
+        Log::info('Run test request', [
+            'requested_file' => $testFile,
+            'available_files' => $availableFiles,
+            'arguments' => $arguments
+        ]);
+
+        if (!$testFile || !in_array($testFile, $availableFiles)) {
             return response()->json([
                 'success' => false,
-                'error' => 'Invalid test file'
+                'error' => 'Invalid test file',
+                'debug' => [
+                    'requested' => $testFile,
+                    'available' => $availableFiles
+                ]
             ], 400);
         }
 
-        $result = $this->runSingleTest($testFile);
+        $result = $this->runSingleTest($testFile, $arguments);
 
         return response()->json([
             'success' => true,
             'result' => $result
         ]);
     }
-
     /**
      * Get all test files from the Testing folder
      */
@@ -85,7 +111,7 @@ class TestingController extends Controller
     /**
      * Run a single test file and capture output
      */
-    private function runSingleTest($testFile)
+    private function runSingleTest($testFile, $arguments = [])
     {
         $artisanPath = base_path('artisan');
         $commandName = $this->getCommandName($testFile);
@@ -103,12 +129,33 @@ class TestingController extends Controller
         $startTime = microtime(true);
 
         try {
+            // Build command array with arguments
+            $command = ['php', $artisanPath, $commandName];
+
+            // Add arguments to command
+            if (!empty($arguments)) {
+                foreach ($arguments as $key => $value) {
+                    if (is_numeric($key)) {
+                        // Positional argument
+                        $command[] = $value;
+                    } else {
+                        // Named argument/option
+                        if (strpos($key, '--') === 0) {
+                            // Option with value: --option=value
+                            $command[] = $key . '=' . $value;
+                        } else {
+                            // Regular argument
+                            $command[] = $key;
+                            if ($value !== null && $value !== '') {
+                                $command[] = $value;
+                            }
+                        }
+                    }
+                }
+            }
+
             // Create process to run artisan command
-            $process = new Process([
-                'php',
-                $artisanPath,
-                $commandName
-            ], base_path());
+            $process = new Process($command, base_path());
 
             $process->setTimeout(60); // 60 seconds timeout
             $process->run();
@@ -122,7 +169,7 @@ class TestingController extends Controller
 
             return [
                 'test_file' => $testFile,
-                'command' => $commandName,
+                'command' => implode(' ', $command),
                 'success' => $success,
                 'output' => $output ?: $errorOutput,
                 'error_output' => $errorOutput,
@@ -136,6 +183,7 @@ class TestingController extends Controller
             Log::error('Test execution failed', [
                 'test_file' => $testFile,
                 'command' => $commandName,
+                'arguments' => $arguments,
                 'exception' => $exception->getMessage()
             ]);
 
@@ -153,6 +201,7 @@ class TestingController extends Controller
 
             Log::error('Unexpected error during test execution', [
                 'test_file' => $testFile,
+                'arguments' => $arguments,
                 'exception' => $exception->getMessage()
             ]);
 
@@ -182,7 +231,20 @@ class TestingController extends Controller
 
         // Try to extract the signature from the file
         if (preg_match('/protected\s+\$signature\s*=\s*[\'"]([^\'"]+)[\'"]/', $content, $matches)) {
-            return trim($matches[1]);
+            $signature = trim($matches[1]);
+
+            // Extract just the command name (everything before first space or {)
+            if (preg_match('/^([^\s{]+)/', $signature, $commandMatches)) {
+                $commandName = $commandMatches[1];
+                Log::info('Command name extracted', [
+                    'test_file' => $testFile,
+                    'full_signature' => $signature,
+                    'extracted_command' => $commandName
+                ]);
+                return $commandName;
+            }
+
+            return $signature;
         }
 
         // Fallback: convert filename to kebab-case command
@@ -195,5 +257,120 @@ class TestingController extends Controller
     private function convertToKebabCase($string)
     {
         return strtolower(preg_replace('/([a-z])([A-Z])/', '$1-$2', $string));
+    }
+
+    /**
+     * Get command arguments/options from signature
+     */
+    public function getCommandArguments(Request $request)
+    {
+        $testFile = $request->input('test_file');
+
+        // Debug logging
+        $availableFiles = $this->getTestFiles();
+        Log::info('Get arguments request', [
+            'requested_file' => $testFile,
+            'available_files' => $availableFiles
+        ]);
+
+        if (!$testFile || !in_array($testFile, $availableFiles)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Invalid test file',
+                'debug' => [
+                    'requested' => $testFile,
+                    'available' => $availableFiles
+                ]
+            ], 400);
+        }
+
+        $arguments = $this->parseCommandSignature($testFile);
+
+        return response()->json([
+            'success' => true,
+            'arguments' => $arguments
+        ]);
+    }
+
+    /**
+     * Parse command signature to extract arguments and options
+     */
+    private function parseCommandSignature($testFile)
+    {
+        $filePath = app_path("Console/Commands/Testing/{$testFile}.php");
+
+        if (!File::exists($filePath)) {
+            return [];
+        }
+
+        $content = File::get($filePath);
+
+        // Try to extract the signature from the file
+        if (preg_match('/protected\s+\$signature\s*=\s*[\'"]([^\'"]+)[\'"]/', $content, $matches)) {
+            $signature = trim($matches[1]);
+            return $this->parseSignatureString($signature);
+        }
+
+        return [];
+    }
+
+    /**
+     * Parse signature string to extract arguments and options
+     */
+    private function parseSignatureString($signature)
+    {
+        $arguments = [];
+
+        // Remove command name (everything before first space or {)
+        $parts = preg_split('/\s+/', $signature, 2);
+        if (count($parts) < 2) {
+            return [];
+        }
+
+        $argsString = $parts[1];
+
+        // Match all {argument} and {--option} patterns
+        preg_match_all('/\{([^}]+)\}/', $argsString, $matches);
+
+        foreach ($matches[1] as $match) {
+            $argument = [
+                'name' => '',
+                'type' => 'argument',
+                'required' => true,
+                'default' => null,
+                'description' => ''
+            ];
+
+            // Check if it's an option (starts with --)
+            if (strpos($match, '--') === 0) {
+                $argument['type'] = 'option';
+                $match = substr($match, 2); // Remove --
+            }
+
+            // Split by : to get description
+            $parts = explode(' : ', $match, 2);
+            $nameAndDefault = $parts[0];
+            $argument['description'] = isset($parts[1]) ? $parts[1] : '';
+
+            // Check for default value (name=default)
+            if (strpos($nameAndDefault, '=') !== false) {
+                list($name, $default) = explode('=', $nameAndDefault, 2);
+                $argument['name'] = $name;
+                $argument['default'] = $default;
+                $argument['required'] = false;
+            } else {
+                // Check if optional (name?)
+                if (substr($nameAndDefault, -1) === '?') {
+                    $argument['name'] = substr($nameAndDefault, 0, -1);
+                    $argument['required'] = false;
+                } else {
+                    $argument['name'] = $nameAndDefault;
+                }
+            }
+
+            $arguments[] = $argument;
+        }
+
+        return $arguments;
     }
 }
