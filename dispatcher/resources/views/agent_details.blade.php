@@ -15,6 +15,49 @@
 <body class="bg-gray-100 min-h-screen">
     <div class="container mx-auto px-4 py-8">
         <div class="max-w-7xl mx-auto">
+
+        <!-- Header -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                @if(session('edgecase_output'))
+                    <div class="bg-gray-50 border-2 border-purple-500 text-gray-800 mb-5 p-5 rounded-lg">
+                        <h3 class="text-purple-600 font-semibold text-lg mb-3">🧪 Edge Case Test Output</h3>
+                        <pre class="whitespace-pre-wrap text-sm leading-6 bg-white rounded-lg p-3 border border-gray-200 max-h-96 overflow-auto font-mono">{{ session('edgecase_output') }}</pre>
+                    </div>
+                @endif
+
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                        <h1 class="text-3xl font-bold text-gray-800">Redis Dashboard</h1>
+                        <span id="auto-refresh-indicator" class="inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator">
+                            Auto-refresh: 5s
+                        </span>
+                        <button id="refresh-toggle"
+                                class="flex items-center justify-center w-8 h-8 bg-gray-600 hover:bg-gray-700 text-white rounded-full transition-colors"
+                                title="Toggle auto-refresh">
+                            <span id="refresh-icon">⏸️</span>
+                        </button>
+                    </div>
+                    <div class="flex gap-3">
+                        <form method="POST" action="{{ route('redis.flushdb') }}" class="inline">
+                            @csrf
+                            <button type="submit"
+                                    onclick="return confirm('Are you sure you want to FLUSHDB? This will delete all data in Redis!');"
+                                    class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                🗑️ Flush Redis DB
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('redis.importAgents') }}" class="inline">
+                            @csrf
+                            <button type="submit"
+                                    onclick="return confirm('Import sample agents data into Redis?');"
+                                    class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                📥 Import Agents Data
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
             <!-- Stats Summary -->
             @if(isset($systemStats) && !empty($systemStats))
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -153,26 +196,92 @@
         </div>
     </div>
 
-    <script>
-        // Add smooth animations on page load
+        <script>
+        // Auto-refresh functionality
+        let refreshInterval = null;
+        let isAutoRefreshEnabled = true;
+
+        // Load saved preference
+        const savedPreference = localStorage.getItem('autoRefreshEnabled');
+        if (savedPreference !== null) {
+            isAutoRefreshEnabled = savedPreference === 'true';
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) {
+                clearTimeout(refreshInterval);
+            }
+
+            refreshInterval = setTimeout(function() {
+                window.location.reload();
+            }, 5000);
+
+            isAutoRefreshEnabled = true;
+            updateRefreshUI();
+            localStorage.setItem('autoRefreshEnabled', 'true');
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearTimeout(refreshInterval);
+                refreshInterval = null;
+            }
+
+            isAutoRefreshEnabled = false;
+            updateRefreshUI();
+            localStorage.setItem('autoRefreshEnabled', 'false');
+        }
+
+        function updateRefreshUI() {
+            const indicator = document.getElementById('auto-refresh-indicator');
+            const icon = document.getElementById('refresh-icon');
+            const button = document.getElementById('refresh-toggle');
+
+            if (isAutoRefreshEnabled) {
+                indicator.className = 'inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator';
+                indicator.textContent = 'Auto-refresh: 5s';
+                icon.textContent = '⏸️';
+                button.title = 'Stop auto-refresh';
+                button.className = 'flex items-center justify-center w-8 h-8 bg-red-500 hover:bg-red-700 text-white rounded-full transition-colors';
+            } else {
+                indicator.className = 'inline-block bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium';
+                indicator.textContent = 'Auto-refresh: OFF';
+                icon.textContent = '▶️';
+                button.title = 'Start auto-refresh';
+                button.className = 'flex items-center justify-center w-8 h-8 bg-green-600 hover:bg-green-700 text-white rounded-full transition-colors';
+            }
+        }
+
+        // Initialize auto-refresh based on saved preference
         document.addEventListener('DOMContentLoaded', function() {
-            const cards = document.querySelectorAll('.bg-white, .border-2');
-            cards.forEach((card, index) => {
-                card.style.opacity = '0';
-                card.style.transform = 'translateY(20px)';
-                card.style.transition = 'all 0.6s ease';
+            updateRefreshUI();
+
+            if (isAutoRefreshEnabled) {
+                startAutoRefresh();
+            }
+
+            // Toggle button click handler
+            document.getElementById('refresh-toggle').addEventListener('click', function() {
+                if (isAutoRefreshEnabled) {
+                    stopAutoRefresh();
+                } else {
+                    startAutoRefresh();
+                }
+            });
+
+            // Add smooth animations on page load
+            const animatedElements = document.querySelectorAll('.bg-white');
+            animatedElements.forEach((element, index) => {
+                element.style.opacity = '0';
+                element.style.transform = 'translateY(20px)';
+                element.style.transition = 'all 0.6s ease';
 
                 setTimeout(() => {
-                    card.style.opacity = '1';
-                    card.style.transform = 'translateY(0)';
+                    element.style.opacity = '1';
+                    element.style.transform = 'translateY(0)';
                 }, index * 100);
             });
         });
-
-        // Auto-refresh every 10 seconds (longer than main dashboard)
-        setTimeout(function() {
-            window.location.reload();
-        }, 10000);
     </script>
 </body>
 </html>

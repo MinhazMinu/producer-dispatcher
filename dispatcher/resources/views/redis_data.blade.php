@@ -20,6 +20,7 @@
 <body class="bg-gray-100 min-h-screen">
     <div class="container mx-auto px-4 py-8">
         <div class="max-w-7xl mx-auto">
+
             <!-- Header -->
             <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
                 @if(session('edgecase_output'))
@@ -33,9 +34,14 @@
                     <div class="flex items-center gap-3">
                         <div class="w-3 h-3 bg-red-500 rounded-full"></div>
                         <h1 class="text-3xl font-bold text-gray-800">Redis Dashboard</h1>
-                        <span class="inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator">
+                        <span id="auto-refresh-indicator" class="inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator">
                             Auto-refresh: 5s
                         </span>
+                        <button id="refresh-toggle"
+                                class="flex items-center justify-center w-8 h-8 bg-gray-600 hover:bg-gray-700 text-white rounded-full transition-colors"
+                                title="Toggle auto-refresh">
+                            <span id="refresh-icon">⏸️</span>
+                        </button>
                     </div>
                     <div class="flex gap-3">
                         <form method="POST" action="{{ route('redis.flushdb') }}" class="inline">
@@ -204,14 +210,80 @@
 
 
 
-    <script>
-        // Auto-refresh every 5 seconds
-        setTimeout(function() {
-            window.location.reload();
-        }, 5000);
+     <script>
+        // Auto-refresh functionality
+        let refreshInterval = null;
+        let isAutoRefreshEnabled = true;
 
-        // Add smooth animations on page load
+        // Load saved preference
+        const savedPreference = localStorage.getItem('autoRefreshEnabled');
+        if (savedPreference !== null) {
+            isAutoRefreshEnabled = savedPreference === 'true';
+        }
+
+        function startAutoRefresh() {
+            if (refreshInterval) {
+                clearTimeout(refreshInterval);
+            }
+
+            refreshInterval = setTimeout(function() {
+                window.location.reload();
+            }, 5000);
+
+            isAutoRefreshEnabled = true;
+            updateRefreshUI();
+            localStorage.setItem('autoRefreshEnabled', 'true');
+        }
+
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearTimeout(refreshInterval);
+                refreshInterval = null;
+            }
+
+            isAutoRefreshEnabled = false;
+            updateRefreshUI();
+            localStorage.setItem('autoRefreshEnabled', 'false');
+        }
+
+        function updateRefreshUI() {
+            const indicator = document.getElementById('auto-refresh-indicator');
+            const icon = document.getElementById('refresh-icon');
+            const button = document.getElementById('refresh-toggle');
+
+            if (isAutoRefreshEnabled) {
+                indicator.className = 'inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator';
+                indicator.textContent = 'Auto-refresh: 5s';
+                icon.textContent = '⏸️';
+                button.title = 'Stop auto-refresh';
+                button.className = 'flex items-center justify-center w-8 h-8 bg-red-500 hover:bg-red-700 text-white rounded-full transition-colors';
+            } else {
+                indicator.className = 'inline-block bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium';
+                indicator.textContent = 'Auto-refresh: OFF';
+                icon.textContent = '▶️';
+                button.title = 'Start auto-refresh';
+                button.className = 'flex items-center justify-center w-8 h-8 bg-green-600 hover:bg-green-700 text-white rounded-full transition-colors';
+            }
+        }
+
+        // Initialize auto-refresh based on saved preference
         document.addEventListener('DOMContentLoaded', function() {
+            updateRefreshUI();
+
+            if (isAutoRefreshEnabled) {
+                startAutoRefresh();
+            }
+
+            // Toggle button click handler
+            document.getElementById('refresh-toggle').addEventListener('click', function() {
+                if (isAutoRefreshEnabled) {
+                    stopAutoRefresh();
+                } else {
+                    startAutoRefresh();
+                }
+            });
+
+            // Add smooth animations on page load
             const animatedElements = document.querySelectorAll('.bg-white');
             animatedElements.forEach((element, index) => {
                 element.style.opacity = '0';
