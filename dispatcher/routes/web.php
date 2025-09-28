@@ -33,6 +33,8 @@ Route::get('/testing-dashboard/debug-files', [TestingController::class, 'debugFi
 Route::post('/testing-dashboard/run-all', [TestingController::class, 'runAllTests'])->name('testing.runAll');
 Route::post('/testing-dashboard/run-test', [TestingController::class, 'runTest'])->name('testing.runTest');
 Route::post('/testing-dashboard/get-arguments', [TestingController::class, 'getCommandArguments'])->name('testing.getArguments');
+Route::get('/testing-dashboard/view-log', [TestingController::class, 'viewLog'])->name('testing.viewLog');
+Route::post('/testing-dashboard/clear-log', [TestingController::class, 'clearLog'])->name('testing.clearLog');
 
 // Legacy route for backward compatibility
 Route::get('/redis-data', [RedisViewController::class, 'index']);

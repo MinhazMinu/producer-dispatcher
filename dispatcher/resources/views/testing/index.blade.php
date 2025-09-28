@@ -88,6 +88,46 @@
                 @endforeach
             </div>
 
+            {{-- View and Clear log file --}}
+            <!-- Laravel Log Management Section -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">Laravel Log Management</h2>
+                        <p class="text-gray-600 text-sm">View and manage your application log file</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button @click="showLogSection = !showLogSection"
+                                class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            <span x-text="showLogSection ? 'Hide Logs' : 'Show Logs'"></span>
+                        </button>
+                        <button @click="viewLog()"
+                                :disabled="isLoadingLog"
+                                class="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2">
+                            <div x-show="isLoadingLog" class="spinner w-4 h-4"></div>
+                            <span x-text="isLoadingLog ? 'Loading...' : 'View Log'"></span>
+                        </button>
+                        <button @click="clearLog()"
+                                class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                            Clear Log
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Log Content Display -->
+                <div x-show="showLogSection" x-collapse class="mt-4">
+                    <div class="bg-gray-900 text-green-400 p-4 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="text-sm font-medium">Log Content:</div>
+                            <div class="text-xs text-gray-400" x-text="'Last updated: ' + new Date().toLocaleString()"></div>
+                        </div>
+                        <div class="output-container">
+                            <div class="test-output text-xs" x-text="logContent || 'No log content to display. Click View Log to load the latest log entries.'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Results Section -->
             <div class="bg-white rounded-lg shadow-lg p-6" x-show="results.length > 0 || selectedResult">
                 <h2 class="text-xl font-bold text-gray-800 mb-4">Test Results</h2>
@@ -235,6 +275,10 @@
                 currentTestFile: '',
                 commandArguments: [],
                 argumentValues: {},
+                // Log management properties
+                showLogSection: false,
+                logContent: '',
+                isLoadingLog: false,
 
                 init() {
                     // Initialize test states
@@ -482,6 +526,84 @@
 
                 getFailureCount() {
                     return this.results.filter(r => !r.success).length;
+                },
+
+                async viewLog() {
+                    this.isLoadingLog = true;
+
+                    try {
+                        // Get CSRF token
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                        
+                        const headers = {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        };
+                        
+                        // Add CSRF token if available
+                        if (csrfToken) {
+                            headers['X-CSRF-TOKEN'] = csrfToken;
+                        }
+                        
+                        const response = await fetch('/testing-dashboard/view-log', {
+                            method: 'GET',
+                            headers: headers
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            this.logContent = data.content || 'Log file is empty.';
+                            this.showLogSection = true;
+                        } else {
+                            alert('Failed to load log: ' + (data.error || 'Unknown error'));
+                            this.logContent = 'Error loading log file: ' + (data.error || 'Unknown error');
+                        }
+                    } catch (error) {
+                        console.error('Error loading log:', error);
+                        alert('Failed to load log: ' + error.message);
+                        this.logContent = 'Network error: ' + error.message;
+                    } finally {
+                        this.isLoadingLog = false;
+                    }
+                },
+
+                async clearLog() {
+                    if (!confirm('Are you sure you want to clear the log file? This action cannot be undone.')) {
+                        return;
+                    }
+
+                    try {
+                        // Get CSRF token
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                        
+                        const headers = {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        };
+                        
+                        // Add CSRF token if available
+                        if (csrfToken) {
+                            headers['X-CSRF-TOKEN'] = csrfToken;
+                        }
+                        
+                        const response = await fetch('/testing-dashboard/clear-log', {
+                            method: 'POST',
+                            headers: headers
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            alert('Log file cleared successfully!');
+                            this.logContent = 'Log file has been cleared.';
+                        } else {
+                            alert('Failed to clear log: ' + (data.error || 'Unknown error'));
+                        }
+                    } catch (error) {
+                        console.error('Error clearing log:', error);
+                        alert('Failed to clear log: ' + error.message);
+                    }
                 }
             }
         }

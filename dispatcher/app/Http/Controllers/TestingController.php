@@ -373,4 +373,109 @@ class TestingController extends Controller
 
         return $arguments;
     }
+
+    /**
+     * View Laravel log file content
+     */
+    public function viewLog()
+    {
+        try {
+            $logPath = storage_path('logs/laravel.log');
+
+            if (!File::exists($logPath)) {
+                return response()->json([
+                    'success' => true,
+                    'content' => 'Log file does not exist yet.',
+                    'file_path' => $logPath
+                ]);
+            }
+
+            // Get file size
+            $fileSize = File::size($logPath);
+
+            // If file is too large (>5MB), only read the last portion
+            if ($fileSize > 5 * 1024 * 1024) {
+                // Read last 500KB of the file
+                $handle = fopen($logPath, 'r');
+                fseek($handle, max(0, $fileSize - 512000)); // 500KB from end
+                $content = fread($handle, 512000);
+                fclose($handle);
+
+                // Add notice about truncation
+                $content = "... [Log truncated - showing last ~500KB] ...\n\n" . $content;
+            } else {
+                $content = File::get($logPath);
+            }
+
+            return response()->json([
+                'success' => true,
+                'content' => $content,
+                'file_size' => $this->formatFileSize($fileSize),
+                'file_path' => $logPath
+            ]);
+        } catch (\Exception $exception) {
+            // Don't try to log this error since logging might be what's causing the issue
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to read log file: ' . $exception->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Clear Laravel log file
+     */
+    public function clearLog()
+    {
+        // Completely bypass Laravel's response system to avoid any middleware issues
+        try {
+            $logPath = storage_path('logs/laravel.log');
+
+            if (file_exists($logPath)) {
+                $originalSize = filesize($logPath);
+
+                // Clear the log file
+                file_put_contents($logPath, '');
+
+                // Send direct JSON response
+                header('Content-Type: application/json');
+                header('Cache-Control: no-cache, must-revalidate');
+
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Log file cleared successfully',
+                    'original_size' => $originalSize,
+                    'cleared_at' => date('Y-m-d H:i:s')
+                ]);
+                exit;
+            } else {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Log file does not exist - nothing to clear'
+                ]);
+                exit;
+            }
+        } catch (\Throwable $exception) {
+            header('Content-Type: application/json');
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Failed to clear log file: ' . $exception->getMessage()
+            ]);
+            exit;
+        }
+    }
+    /**
+     * Format file size in human readable format
+     */
+    private function formatFileSize($bytes)
+    {
+        if ($bytes == 0) return '0 B';
+
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $factor = floor(log($bytes, 1024));
+
+        return sprintf('%.2f %s', $bytes / pow(1024, $factor), $units[$factor]);
+    }
 }
