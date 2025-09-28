@@ -72,7 +72,7 @@ Route::post('/v1/authenticate-handler', function (Request $request) {
 });
 
 Route::post('/v1/handler-message', \App\Http\Controllers\HandlerMessageProducer::class)
-    // ->middleware('auth:sanctum')
+    ->middleware('handler_api')
     ->name('handler.message.producer');
 
 // // Test route without middleware for debugging

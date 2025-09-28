@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\HandlerType;
+use App\Models\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Log;
@@ -36,8 +37,7 @@ class HandlerMessageProducer extends Controller
     "Subject": "Final WhatsApp Batch"
         */
 
-        // Get the authenticated handler
-        $handler = $request->user();
+
 
         // Validate the request
         $validated = $request->validate([
@@ -55,6 +55,9 @@ class HandlerMessageProducer extends Controller
             'subject'       => 'nullable|string',
         ]);
 
+
+        // Get the authenticated handler
+        $handler = Handler::where('name', $request->source)->first();
 
         // Set Kafka topic based on source
         try {
@@ -87,8 +90,8 @@ class HandlerMessageProducer extends Controller
                 attachmentIds: $validated['attachmentId'] ?? [],
                 attachments: $validated['attachments'] ?? [],
                 subject: $validated['subject'] ?? null,
-                handlerId: $handler->id,
-                handlerName: $handler->name
+                handlerId: $handler->id ?? null,
+                handlerName: $handler->name ?? null
             );
 
             if (!$success) {
