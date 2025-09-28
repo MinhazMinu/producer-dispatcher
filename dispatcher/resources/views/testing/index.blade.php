@@ -534,17 +534,17 @@
                     try {
                         // Get CSRF token
                         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                        
+
                         const headers = {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         };
-                        
+
                         // Add CSRF token if available
                         if (csrfToken) {
                             headers['X-CSRF-TOKEN'] = csrfToken;
                         }
-                        
+
                         const response = await fetch('/testing-dashboard/view-log', {
                             method: 'GET',
                             headers: headers
@@ -576,17 +576,17 @@
                     try {
                         // Get CSRF token
                         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                        
+
                         const headers = {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         };
-                        
+
                         // Add CSRF token if available
                         if (csrfToken) {
                             headers['X-CSRF-TOKEN'] = csrfToken;
                         }
-                        
+
                         const response = await fetch('/testing-dashboard/clear-log', {
                             method: 'POST',
                             headers: headers
