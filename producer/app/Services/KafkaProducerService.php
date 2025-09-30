@@ -69,6 +69,7 @@ class KafkaProducerService
         array $attachmentIds = [],
         array $attachments = [],
         ?string $subject = null,
+        int $messageId,
         ?int $handlerId = null,
         ?string $handlerName = null
     ): bool {
@@ -83,6 +84,7 @@ class KafkaProducerService
             'attachmentId' => $attachmentIds,
             'attachments' => $attachments,
             'subject' => $subject ?? '',
+            'messageId' => $messageId,
             'handlerId' => $handlerId,
             'handlerName' => $handlerName,
             'processedAt' => now()->toISOString(),

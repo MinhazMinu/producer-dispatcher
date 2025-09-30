@@ -30,13 +30,13 @@ enum HandlerType: string
     public function weight(): int
     {
         return match ($this) {
-            self::Email => 2,
+            self::Email => 1,
             self::Facebook => 1,
-            self::FacebookMessenger => 1,
-            self::WhatsApp => 1,
+            self::FacebookMessenger => 2,
+            self::WhatsApp => 2,
             self::Website => 1,
             self::CorporateApp => 1,
-            self::Instagram => 1,
+            self::Instagram => 2,
             self::UnknownSource => 1,
         };
     }

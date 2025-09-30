@@ -53,6 +53,7 @@ class HandlerMessageProducer extends Controller
             'attachments'   => 'nullable|array',
             'attachments.*' => 'url',
             'subject'       => 'nullable|string',
+            'messageId'     => 'required',
         ]);
 
 
@@ -90,6 +91,7 @@ class HandlerMessageProducer extends Controller
                 attachmentIds: $validated['attachmentId'] ?? [],
                 attachments: $validated['attachments'] ?? [],
                 subject: $validated['subject'] ?? null,
+                messageId: $validated['messageId'],
                 handlerId: $handler->id ?? null,
                 handlerName: $handler->name ?? null
             );
