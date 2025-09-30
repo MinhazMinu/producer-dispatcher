@@ -48,10 +48,6 @@ class HandlerMessageProducer extends Controller
             'sender'        => 'required|string',
             'timestamp'     => 'required|integer',
             'message'       => 'nullable|string',
-            'attachmentId'  => 'nullable|array',
-            'attachmentId.*' => 'string',
-            'attachments'   => 'nullable|array',
-            'attachments.*' => 'url',
             'subject'       => 'nullable|string',
             'messageId'     => 'required',
         ]);
