@@ -163,7 +163,7 @@ class KafkaConsumerService
         if ($conversationType === 'new') {
             return $this->handleNewConversation($conversationId, $data['traceId']);
         } elseif ($conversationType === 'old') {
-            return $this->handleExistingConversation($conversationId, $data['traceId']);
+            return $this->handleExistingConversation($conversationId, $data['traceId'], $data);
         } else {
             Log::warning("Unknown conversation type", [
                 'conversationType' => $conversationType,
@@ -192,7 +192,7 @@ class KafkaConsumerService
     /**
      * Handle existing conversation logic
      */
-    protected function handleExistingConversation(string $conversationId, string $traceId): ?int
+    protected function handleExistingConversation(string $conversationId, string $traceId, $data = null): ?int
     {
         // For old conversations, fetch agent ID from Redis
         $agentId = Redis::get("conversation:{$conversationId}");
@@ -206,11 +206,35 @@ class KafkaConsumerService
             ]);
             return (int) $agentId;
         } else {
-            Log::warning("No agent found for conversation", [
+            Log::warning("No agent found for conversation queue message for later", [
                 'conversationId' => $conversationId,
                 'traceId' => $traceId,
                 'redis_key' => "conversation:{$conversationId}"
             ]);
+            if ($data !== null) {
+
+                $this->queueMessageForLater($data);
+            }
+
+            return null;
+        }
+    }
+    protected function handleExistingConversationFromQueue(string $conversationId, string $traceId)
+    {
+        // For old conversations, fetch agent ID from Redis
+        $agentId = Redis::get("conversation:{$conversationId}");
+
+        if ($agentId) {
+            Log::info("Retrieved agent for existing conversation from queue", [
+                'conversationId' => $conversationId,
+                'agentId' => $agentId,
+                'traceId' => $traceId,
+                'redis_key' => "conversation:{$conversationId}"
+            ]);
+            return (int) $agentId;
+        } else {
+
+
             return null;
         }
     }

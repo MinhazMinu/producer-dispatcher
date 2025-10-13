@@ -138,12 +138,32 @@ class ProcessPendingMessages extends Command
 
             $messageWeight = $handlerType->weight();
 
-            // Check if any agent can handle this message
-            if ($this->canAnyAgentHandle($source, $messageWeight)) {
-                // Process this message (remove from queue and assign)
-                $this->removeMessageAtIndex($queueKey, $index);
-                $this->processSpecificMessage($messageData, $source, $messageWeight, $priority);
-                return true;
+            // if $messageData['conversationType'] == 'new'
+
+            if ($messageData['conversationType'] == 'new') {
+
+                // Check if any agent can handle this message
+                if ($this->canAnyAgentHandle($source, $messageWeight)) {
+                    // Process this message (remove from queue and assign)
+                    $this->removeMessageAtIndex($queueKey, $index);
+                    $this->processSpecificMessage($messageData, $source, $messageWeight, $priority);
+                    return true;
+                }
+            } elseif ($messageData['conversationType'] == 'old') {
+
+                // For old conversations, check if we have an assigned agent
+                $conversationId = $messageData['conversationId'];
+                $assignedAgentId = Redis::get("conversation:{$conversationId}");
+
+                if ($assignedAgentId) {
+                    // We have an assigned agent, process the message
+                    $this->removeMessageAtIndex($queueKey, $index);
+                    $this->processSpecificMessage($messageData, $source, $messageWeight, $priority);
+                    return true;
+                } else {
+                    // No assigned agent yet, skip this message for now
+                    continue;
+                }
             }
         }
 
@@ -189,42 +209,141 @@ class ProcessPendingMessages extends Command
     /**
      * Process a specific message that we know can be handled
      */
+    // private function processSpecificMessage(array $messageData, string $source, int $messageWeight, MessagePriority $priority): void
+    // {
+    //     if ($messageData['conversationType'] == 'new') {
+
+    //         $consumerService = new KafkaConsumerService('temp');
+    //         $reflection = new \ReflectionClass($consumerService);
+
+    //         $findAndAssignMethod = $reflection->getMethod('findAndAssignAgent');
+    //         $findAndAssignMethod->setAccessible(true);
+
+    //         $assignedAgent = $findAndAssignMethod->invoke($consumerService, $source, $messageWeight, $messageData);
+
+    //         if ($assignedAgent) {
+    //             $agentId = $assignedAgent['AGENT_ID'];
+
+    //             // Update conversation-agent mapping
+    //             Redis::set("conversation:{$messageData['conversationId']}", $agentId);
+
+    //             // Store message for agent
+    //             $storeMessageMethod = $reflection->getMethod('storeMessageForAgent');
+    //             $storeMessageMethod->setAccessible(true);
+    //             $storeMessageMethod->invoke($consumerService, $agentId, $messageData);
+
+    //             $queuedAt = $messageData['queued_at'] ?? 'unknown';
+    //             $waitTime = $queuedAt !== 'unknown' ?
+    //                 now()->diffInSeconds(\Carbon\Carbon::parse($queuedAt)) . 's' : 'unknown';
+
+    //             $this->info("  ✅ {$messageData['conversationId']} ({$source}) → Agent {$agentId} (waited: {$waitTime})");
+
+    //             Log::info('Pending message processed successfully', [
+    //                 'conversationId' => $messageData['conversationId'],
+    //                 'agentId' => $agentId,
+    //                 'source' => $source,
+    //                 'priority' => $priority->value,
+    //                 'waitTime' => $waitTime
+    //             ]);
+    //         }
+    //     }
+    //     if ($messageData['conversationType'] == 'old') {
+    //         $consumerServiceOld = new KafkaConsumerService('temp');
+    //         $reflectionOld = new \ReflectionClass($consumerServiceOld);
+
+    //         $handleExistingConversationFromQueue = $reflectionOld->getMethod('handleExistingConversationFromQueue');
+    //         $handleExistingConversationFromQueue->setAccessible(true);
+
+    //         $assignedAgent = $handleExistingConversationFromQueue->invoke($consumerServiceOld, $messageData['conversationId'], $messageData['traceId']);
+
+    //         if ($assignedAgent !== null && $assignedAgent !== -1) {
+
+    //             $storeMessageForAgent = $reflection->getMethod('storeMessageForAgent');
+    //             $storeMessageForAgent->setAccessible(true);
+
+    //             $assignedAgent = $storeMessageForAgent->invoke($consumerServiceOld, $assignedAgent, $messageData);
+    //         }
+    //     }
+    // }
+
+
     private function processSpecificMessage(array $messageData, string $source, int $messageWeight, MessagePriority $priority): void
     {
         $consumerService = new KafkaConsumerService('temp');
         $reflection = new \ReflectionClass($consumerService);
 
-        $findAndAssignMethod = $reflection->getMethod('findAndAssignAgent');
-        $findAndAssignMethod->setAccessible(true);
+        if ($messageData['conversationType'] == 'new') {
+            $findAndAssignMethod = $reflection->getMethod('findAndAssignAgent');
+            $findAndAssignMethod->setAccessible(true);
 
-        $assignedAgent = $findAndAssignMethod->invoke($consumerService, $source, $messageWeight, $messageData);
+            $assignedAgent = $findAndAssignMethod->invoke($consumerService, $source, $messageWeight, $messageData);
 
-        if ($assignedAgent) {
-            $agentId = $assignedAgent['AGENT_ID'];
+            if ($assignedAgent) {
+                $agentId = $assignedAgent['AGENT_ID'];
 
-            // Update conversation-agent mapping
-            Redis::set("conversation:{$messageData['conversationId']}", $agentId);
+                // Update conversation-agent mapping
+                Redis::set("conversation:{$messageData['conversationId']}", $agentId);
 
-            // Store message for agent
-            $storeMessageMethod = $reflection->getMethod('storeMessageForAgent');
-            $storeMessageMethod->setAccessible(true);
-            $storeMessageMethod->invoke($consumerService, $agentId, $messageData);
+                // Store message for agent
+                $storeMessageMethod = $reflection->getMethod('storeMessageForAgent');
+                $storeMessageMethod->setAccessible(true);
+                $storeMessageMethod->invoke($consumerService, $agentId, $messageData);
 
-            $queuedAt = $messageData['queued_at'] ?? 'unknown';
-            $waitTime = $queuedAt !== 'unknown' ?
-                now()->diffInSeconds(\Carbon\Carbon::parse($queuedAt)) . 's' : 'unknown';
+                $queuedAt = $messageData['queued_at'] ?? 'unknown';
+                $waitTime = $queuedAt !== 'unknown' ?
+                    now()->diffInSeconds(\Carbon\Carbon::parse($queuedAt)) . 's' : 'unknown';
 
-            $this->info("  ✅ {$messageData['conversationId']} ({$source}) → Agent {$agentId} (waited: {$waitTime})");
+                $this->info("  ✅ {$messageData['conversationId']} ({$source}) → Agent {$agentId} (waited: {$waitTime})");
 
-            Log::info('Pending message processed successfully', [
-                'conversationId' => $messageData['conversationId'],
-                'agentId' => $agentId,
-                'source' => $source,
-                'priority' => $priority->value,
-                'waitTime' => $waitTime
-            ]);
+                Log::info('Pending message processed successfully', [
+                    'conversationId' => $messageData['conversationId'],
+                    'agentId' => $agentId,
+                    'source' => $source,
+                    'priority' => $priority->value,
+                    'waitTime' => $waitTime
+                ]);
+            } else {
+                Log::warning('Failed to assign agent for new conversation', [
+                    'conversationId' => $messageData['conversationId'],
+                    'source' => $source,
+                    'priority' => $priority->value
+                ]);
+            }
+        } elseif ($messageData['conversationType'] == 'old') {
+            $handleExistingConversationFromQueue = $reflection->getMethod('handleExistingConversationFromQueue');
+            $handleExistingConversationFromQueue->setAccessible(true);
+
+            $assignedAgent = $handleExistingConversationFromQueue->invoke($consumerService, $messageData['conversationId'], $messageData['traceId']);
+
+            if ($assignedAgent !== null && $assignedAgent !== -1) {
+                $storeMessageForAgent = $reflection->getMethod('storeMessageForAgent');
+                $storeMessageForAgent->setAccessible(true);
+
+                $result = $storeMessageForAgent->invoke($consumerService, $assignedAgent, $messageData);
+
+                $queuedAt = $messageData['queued_at'] ?? 'unknown';
+                $waitTime = $queuedAt !== 'unknown' ?
+                    now()->diffInSeconds(\Carbon\Carbon::parse($queuedAt)) . 's' : 'unknown';
+
+                $this->info("  ✅ {$messageData['conversationId']} ({$source}) → Agent {$assignedAgent} (waited: {$waitTime})");
+
+                Log::info('Pending message processed successfully for existing conversation', [
+                    'conversationId' => $messageData['conversationId'],
+                    'agentId' => $assignedAgent,
+                    'source' => $source,
+                    'priority' => $priority->value,
+                    'waitTime' => $waitTime
+                ]);
+            } else {
+                Log::warning('Failed to handle existing conversation from queue', [
+                    'conversationId' => $messageData['conversationId'],
+                    'source' => $source,
+                    'priority' => $priority->value
+                ]);
+            }
         }
     }
+
     /**
      * Get total pending messages across all queues
      */
