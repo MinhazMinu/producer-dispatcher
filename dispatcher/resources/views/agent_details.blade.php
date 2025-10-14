@@ -28,7 +28,7 @@
                 <div class="flex justify-between items-center">
                     <div class="flex items-center gap-3">
                         <div class="w-3 h-3 bg-red-500 rounded-full"></div>
-                        <h1 class="text-3xl font-bold text-gray-800">Redis Dashboard</h1>
+                        <h1 class="text-3xl font-bold text-gray-800">Omnitrix Dashboard</h1>
                         <span id="auto-refresh-indicator" class="inline-block bg-green-500 text-white px-4 py-1 rounded-full text-sm font-medium auto-refresh-indicator">
                             Auto-refresh: 5s
                         </span>
