@@ -315,6 +315,7 @@ class RedisViewController extends Controller
                     'agent_available_scope' => $agentData['AVAILABLE_SCOPE'] ?? 0,
                     'agent_max_scope' => $agentData['MAX_SCOPE'] ?? 0,
                     'mapped_at' => $this->getConversationMappedTime($conversationId),
+                    'agent_skill' => $agentData['SKILL'] ?? [],
                     'message_count' => Redis::lLen("agent:{$agentId}:messages")
                 ];
             }

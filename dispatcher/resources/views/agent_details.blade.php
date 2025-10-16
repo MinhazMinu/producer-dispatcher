@@ -149,10 +149,10 @@
                                     </div>
 
                                     <!-- Messages Count -->
-                                    <div class="flex justify-between py-2 border-b border-gray-200">
+                                    {{-- <div class="flex justify-between py-2 border-b border-gray-200">
                                         <span class="text-sm font-medium text-gray-600">Messages</span>
                                         <span class="text-sm font-medium text-gray-800">{{ $agent['MESSAGE_COUNT'] ?? 0 }}</span>
-                                    </div>
+                                    </div> --}}
 
                                     <!-- Busy Duration -->
                                     @if(isset($agent['BUSY_DURATION']) && $agent['BUSY_DURATION'])

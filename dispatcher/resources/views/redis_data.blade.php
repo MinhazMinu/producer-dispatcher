@@ -132,14 +132,16 @@
                                             @foreach($queue['messages'] as $message)
                                                 <div class="bg-gray-50 border border-gray-200 rounded-lg p-3">
                                                     <div class="flex justify-between items-center mb-2">
-                                                        <span class="font-medium text-gray-800">{{ $message['conversationId'] ?? 'Unknown' }}</span>
+                                                        <span class="font-medium text-gray-800">ConvertionID: {{ $message['conversationId'] ?? 'Unknown' }}</span>
                                                         <span class="text-red-600 font-bold text-sm">{{ $message['wait_time'] ?? 'Unknown' }}</span>
                                                     </div>
                                                     <div class="text-sm text-gray-600">
                                                         <strong>Source:</strong> {{ $message['source'] ?? 'Unknown' }} |
-                                                        <strong>Sender:</strong> {{ $message['sender'] ?? 'Unknown' }}
+                                                        <strong>Sender:</strong> {{ $message['sender'] ?? 'Unknown' }} |
+                                                        <strong>Message:</strong> {{ $message['message'] ?? '' }} |
+                                                        <strong>ConversionType:</strong> {{ $message['conversationType'] ?? '' }} |
                                                         @if(isset($message['traceId']))
-                                                            <br><strong>Trace ID:</strong> <code class="text-xs bg-gray-200 px-1 rounded">{{ $message['traceId'] }}</code>
+                                                            <strong>Trace ID:</strong> <code class="text-xs bg-gray-200 px-1 rounded">{{ $message['traceId'] }}</code>
                                                         @endif
                                                     </div>
                                                 </div>
@@ -177,21 +179,28 @@
                         <div class="max-h-96 overflow-y-auto space-y-3">
                             @foreach($conversationMappings as $mapping)
                                 <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:bg-gray-100 transition-colors">
-                                    <div class="flex justify-between items-center mb-2">
-                                        <span class="font-medium text-gray-800 flex items-center gap-2">
-                                            🗨️ {{ $mapping['conversation_id'] }}
+                                    <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
+                                        <span class="flex" ><span class="font-medium text-gray-800 flex items-center gap-2">Conversation ID :</span>{{ $mapping['conversation_id'] }}
                                         </span>
-                                        <span class="px-3 py-1 rounded-full text-xs font-medium
-                                            {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'available' ? 'bg-green-100 text-green-800' : '' }}
-                                            {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'occupied' ? 'bg-red-100 text-red-800' : '' }}
-                                            {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'break' ? 'bg-orange-100 text-orange-800' : '' }}
-                                            {{ !in_array(strtolower($mapping['agent_status'] ?? 'unknown'), ['available', 'occupied', 'break']) ? 'bg-gray-100 text-gray-800' : '' }}">
-                                            Agent {{ $mapping['agent_id'] }}
-                                        </span>
+
+                                            <span class="px-3 py-1 rounded-full text-xs font-medium
+                                                {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'available' ? 'bg-green-100 text-green-800' : '' }}
+                                                {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'occupied' ? 'bg-red-100 text-red-800' : '' }}
+                                                {{ strtolower($mapping['agent_status'] ?? 'unknown') === 'break' ? 'bg-orange-100 text-orange-800' : '' }}
+                                                {{ !in_array(strtolower($mapping['agent_status'] ?? 'unknown'), ['available', 'occupied', 'break']) ? 'bg-gray-100 text-gray-800' : '' }}">
+                                                Agent {{ $mapping['agent_id'] }}
+                                            </span>
+
                                     </div>
                                     <div class="text-sm text-gray-600">
-                                        <strong>Scope:</strong> {{ $mapping['agent_available_scope'] ?? 0 }}/{{ $mapping['agent_max_scope'] ?? 0 }} |
-                                        <strong>Messages:</strong> {{ $mapping['message_count'] ?? 0 }}
+                                        <strong>Available Scope:</strong> {{ $mapping['agent_available_scope'] ?? '' }}  |  <strong>Max Scope: </strong>{{ $mapping['agent_max_scope'] ?? '' }}
+                                        {{-- <strong>Messages:</strong> {{ $mapping['message_count'] ?? 0 }} --}}
+                                    </div>
+                                    <div>
+                                    <strong class="text-sm text-gray-600">Skill:</strong>
+                                    <span class=" px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                               {{ is_array($mapping['agent_skill']) ? implode(', ', $mapping['agent_skill']) : ($mapping['agent_skill'] ?? 'N/A') }} </span>
+
                                     </div>
                                 </div>
                             @endforeach

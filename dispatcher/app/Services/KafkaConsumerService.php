@@ -516,17 +516,17 @@ class KafkaConsumerService
      */
     protected function storeMessageForAgent(string|int $agentId, array $messageData): void
     {
-        $messageJson = json_encode($messageData);
-        $listKey = "agent:{$agentId}:messages";
+        // $messageJson = json_encode($messageData);
+        // $listKey = "agent:{$agentId}:messages";
 
-        Redis::rPush($listKey, $messageJson);
+        // Redis::rPush($listKey, $messageJson);
 
-        Log::info("Message stored for agent", [
-            'agentId' => $agentId,
-            'listKey' => $listKey,
-            'conversationId' => $messageData['conversationId'],
-            'source' => $messageData['source']
-        ]);
+        // Log::info("Message stored for agent", [
+        //     'agentId' => $agentId,
+        //     'listKey' => $listKey,
+        //     'conversationId' => $messageData['conversationId'],
+        //     'source' => $messageData['source']
+        // ]);
 
         // Notify agent endpoint about new message
         $this->notifyAgentEndpoint($agentId, $messageData);
