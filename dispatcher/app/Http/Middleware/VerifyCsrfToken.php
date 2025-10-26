@@ -19,5 +19,6 @@ class VerifyCsrfToken extends Middleware
         'testing-dashboard/view-log',
         'testing-dashboard/clear-log',
         'testing-dashboard/*',
+
     ];
 }
