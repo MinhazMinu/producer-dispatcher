@@ -10,7 +10,7 @@ Artisan::command('inspire', function () {
 
 
 Schedule::command('kafka:process-pending')
-    ->everyThirtySeconds()
+    ->everyTenSeconds()
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/pending-processor.log'));

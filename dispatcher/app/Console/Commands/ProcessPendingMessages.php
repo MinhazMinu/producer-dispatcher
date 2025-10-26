@@ -404,6 +404,7 @@ class ProcessPendingMessages extends Command
             'website' => \App\Enums\HandlerType::Website,
             'corporate_app' => \App\Enums\HandlerType::CorporateApp,
             'instagram' => \App\Enums\HandlerType::Instagram,
+            'instagram_message' => \App\Enums\HandlerType::InstagramMessage,
             'email' => \App\Enums\HandlerType::Email,
             'unknown_source' => \App\Enums\HandlerType::UnknownSource,
             default => null,

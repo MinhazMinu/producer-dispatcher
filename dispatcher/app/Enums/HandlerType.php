@@ -10,6 +10,7 @@ enum HandlerType: string
     case Website = 'website';
     case CorporateApp = 'corporate_app';
     case Instagram = 'instagram';
+    case InstagramMessage = 'instagram_message';
     case Email = 'email';
     case UnknownSource = 'unknown_source';
 
@@ -22,6 +23,7 @@ enum HandlerType: string
             self::Website => 'Website',
             self::CorporateApp => 'Corporate App',
             self::Instagram => 'Instagram',
+            self::InstagramMessage => 'Instagram Message',
             self::Email => 'Email',
             self::UnknownSource => 'Unknown Source',
         };
@@ -36,7 +38,8 @@ enum HandlerType: string
             self::WhatsApp => 2,
             self::Website => 1,
             self::CorporateApp => 1,
-            self::Instagram => 2,
+            self::Instagram => 1,
+            self::InstagramMessage => 2,
             self::UnknownSource => 1,
         };
     }

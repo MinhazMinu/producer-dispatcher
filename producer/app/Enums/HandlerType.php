@@ -10,6 +10,7 @@ enum HandlerType: string
     case Website = 'website';
     case CorporateApp = 'corporate_app';
     case Instagram = 'instagram';
+    case InstagramMessage = 'instagram_message';
     case Email = 'email';
 
     public function label(): string
@@ -21,6 +22,7 @@ enum HandlerType: string
             self::Website => 'Website',
             self::CorporateApp => 'Corporate App',
             self::Instagram => 'Instagram',
+            self::InstagramMessage => 'Instagram Message',
             self::Email => 'Email',
         };
     }

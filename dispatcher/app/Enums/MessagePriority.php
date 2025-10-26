@@ -32,12 +32,13 @@ enum MessagePriority: string
             // High priority - Real-time messaging platforms
             'whatsapp' => self::High,
             'facebook_messenger' => self::High,
-            'instagram' => self::High,
+            'instagram_message' => self::High,
             'website' => self::High,        // Live chat is urgent
             'corporate_app' => self::High,  // Internal app is urgent
 
             // Medium priority - Social media posts
             'facebook' => self::Medium,
+            'instagram' => self::Medium,
 
             // Low priority - Asynchronous communication
             'email' => self::Low,
