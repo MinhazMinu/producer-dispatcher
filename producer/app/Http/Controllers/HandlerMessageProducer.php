@@ -38,6 +38,10 @@ class HandlerMessageProducer extends Controller
         */
 
 
+        // log full request
+        Log::info('Received handler message:', ['request' => $request->all()]);
+
+
 
         // Validate the request
         $validated = $request->validate([
@@ -51,6 +55,8 @@ class HandlerMessageProducer extends Controller
             'subject'       => 'nullable|string',
             'messageId'     => 'required',
         ]);
+
+
 
 
         // Get the authenticated handler
@@ -119,8 +125,8 @@ class HandlerMessageProducer extends Controller
 
     private function setKafkaTopic(string $source): void
     {
-        $inbound_high = [HandlerType::WhatsApp, HandlerType::FacebookMessenger, HandlerType::Instagram];
-        $inbound_low = [HandlerType::Website, HandlerType::CorporateApp, HandlerType::Email, HandlerType::Facebook];
+        $inbound_high = [HandlerType::WhatsApp, HandlerType::FacebookMessenger, HandlerType::Instagram, HandlerType::InstagramMessage];
+        $inbound_low = [HandlerType::Website, HandlerType::CorporateApp, HandlerType::Email, HandlerType::Facebook, HandlerType::Instagram];
         $topic = '';
         if (in_array(HandlerType::from($source), $inbound_high)) {
             $topic = 'inbound_high';
