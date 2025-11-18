@@ -33,7 +33,7 @@
 <body class="bg-gray-100 min-h-screen">
     <div class="container mx-auto px-4 py-8" x-data="testingDashboard()">
         <div class="max-w-6xl mx-auto">
-            <!-- Header -->
+            {{-- <!-- Header -->
             <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
                 <div class="flex justify-between items-center">
                     <div>
@@ -86,7 +86,7 @@
                     </div>
                 </div>
                 @endforeach
-            </div>
+            </div> --}}
 
             {{-- View and Clear log file --}}
             <!-- Laravel Log Management Section -->

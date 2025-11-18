@@ -21,10 +21,10 @@ class KafkaConsumerService
         $this->topic = $topic;
         $this->consumerGroup = $consumerGroup ?? config('kafka.consumer_group_id', 'dispatcher-group');
 
-        Log::info("KafkaConsumerService initialized", [
-            'topic' => $this->topic,
-            'consumer_group' => $this->consumerGroup
-        ]);
+        // Log::info("KafkaConsumerService initialized", [
+        //     'topic' => $this->topic,
+        //     'consumer_group' => $this->consumerGroup
+        // ]);
     }
 
     /**
@@ -538,10 +538,10 @@ class KafkaConsumerService
      */
     protected function notifyAgentEndpoint(string|int $agentId, array $messageData): void
     {
-        Log::info("Notifying agent endpoint", [
-            'agentId' => $agentId,
-            "messageData" => $messageData
-        ]);
+        // Log::info("Notifying agent endpoint", [
+        //     'agentId' => $agentId,
+        //     "messageData" => $messageData
+        // ]);
         try {
             $endpoint = config('services.agent.endpoint');
             $timeout = config('services.agent.timeout', 30);

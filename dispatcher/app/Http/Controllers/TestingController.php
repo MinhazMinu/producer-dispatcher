@@ -380,7 +380,12 @@ class TestingController extends Controller
     public function viewLog()
     {
         try {
-            $logPath = storage_path('logs/laravel.log');
+
+            //make storage path dynamic to fatch current date logfile  laravel-2025-11-17
+
+            $logFile = 'laravel-' . date('Y-m-d') . '.log';
+
+            $logPath = storage_path('logs/' . $logFile);
 
             if (!File::exists($logPath)) {
                 return response()->json([
