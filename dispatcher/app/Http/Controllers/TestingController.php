@@ -434,7 +434,10 @@ class TestingController extends Controller
     {
         // Completely bypass Laravel's response system to avoid any middleware issues
         try {
-            $logPath = storage_path('logs/laravel.log');
+
+            $logFile = 'laravel-' . date('Y-m-d') . '.log';
+
+            $logPath = storage_path('logs/' . $logFile);
 
             if (file_exists($logPath)) {
                 $originalSize = filesize($logPath);
