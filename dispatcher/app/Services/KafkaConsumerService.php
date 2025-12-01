@@ -546,6 +546,10 @@ class KafkaConsumerService
             $endpoint = config('services.agent.endpoint');
             $timeout = config('services.agent.timeout', 30);
 
+            // Check if testing endpoint should be used
+            if (config('services.agent.testing_endpoint', false)) {
+                $endpoint = config('services.agent.testing_endpoint_url');
+            }
 
             $payload = [
                 'source' => $messageData['source'],
@@ -555,9 +559,12 @@ class KafkaConsumerService
                 'messageData' => $messageData
             ];
 
-            Log::info("endpoint payload", $payload);
+
 
             $response = Http::timeout($timeout)->post($endpoint, $payload);
+
+            Log::info("endpoint", [$endpoint]);
+            Log::info("payload", $payload);
 
             if ($response->successful()) {
                 Log::info("Agent notified successfully", [
