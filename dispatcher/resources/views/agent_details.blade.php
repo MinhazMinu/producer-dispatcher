@@ -117,8 +117,9 @@
 
                                 <!-- Agent Header -->
                                 <div class="flex justify-between items-center mb-4">
-                                    <div class="font-bold text-lg text-gray-800">
-                                        🤖 Agent {{ $agent['AGENT_ID'] ?? 'Unknown' }}
+                                    <div class="font-bold text-md text-gray-800">
+                                        {{-- 🤖 Agent {{ $agent['AGENT_ID'] ?? 'Unknown' }} --}}
+                                        {{ $agent['NAME'] ?? 'Unknown' }}
                                     </div>
                                     <span class="px-2 py-1 rounded-full text-xs font-medium uppercase
                                         {{ strtolower($agent['STATUS'] ?? 'unknown') === 'available' ? 'bg-green-500 text-white' : '' }}
