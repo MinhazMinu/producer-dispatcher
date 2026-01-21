@@ -472,7 +472,18 @@ class KafkaConsumerService
                 $oldestBusySince = $busySince;
                 $selectedAgent = $agent;
             }
+
+            Log::info("Evaluating agent for selection", [
+                'agentId' => $agent['AGENT_ID'],
+                'BUSYSINCE' => $agent['BUSYSINCE'],
+                'currentOldest' => $oldestBusySince ? $oldestBusySince->toDateTimeString() : 'N/A'
+            ]);
         }
+
+        Log::info("Selected agent", [
+            'agentId' => $selectedAgent['AGENT_ID'],
+            'BUSYSINCE' => $selectedAgent['BUSYSINCE']
+        ]);
 
         return $selectedAgent;
     }
