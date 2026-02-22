@@ -128,6 +128,13 @@
                                         {{ !in_array(strtolower($agent['STATUS'] ?? 'unknown'), ['available', 'occupied', 'break']) ? 'bg-gray-500 text-white' : '' }}">
                                         {{ $agent['STATUS'] ?? 'Unknown' }}
                                     </span>
+
+                                </div>
+                                <div>
+                                    {{-- add BUSYSINCE --}}
+                                    @if(isset($agent['BUSYSINCE']) && $agent['BUSYSINCE'])
+                                        <div class="text-xs text-gray-500 mb-2">BusySince: {{ $agent['BUSYSINCE'] }}</div>
+                                    @endif
                                 </div>
 
                                 <!-- Agent Details -->
@@ -135,7 +142,7 @@
                                     <!-- Scope Information -->
                                     <div>
                                         <div class="flex justify-between items-center mb-1">
-                                            <span class="text-sm font-medium text-gray-600">Scope Usage</span>
+                                            <span class="text-sm font-medium text-gray-600">Available Scope</span>
                                             <span class="text-sm font-medium text-gray-800">
                                                 {{ $agent['AVAILABLE_SCOPE'] ?? 0 }}/{{ $agent['MAX_SCOPE'] ?? 0 }}
                                             </span>
