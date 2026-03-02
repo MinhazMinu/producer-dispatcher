@@ -110,8 +110,8 @@ class HandlerMessageProducer extends Controller
 
     private function setKafkaTopic(string $source): void
     {
-        $inbound_high = [HandlerType::WhatsApp, HandlerType::FacebookMessenger, HandlerType::Instagram, HandlerType::InstagramMessage];
-        $inbound_low = [HandlerType::Website, HandlerType::CorporateApp, HandlerType::Email, HandlerType::Facebook, HandlerType::Instagram];
+        $inbound_high = [HandlerType::WhatsApp, HandlerType::FacebookMessenger, HandlerType::InstagramMessage, HandlerType::Website];
+        $inbound_low = [HandlerType::Email, HandlerType::Facebook, HandlerType::Instagram, HandlerType::CorporateApp];
         $topic = '';
         if (in_array(HandlerType::from($source), $inbound_high)) {
             $topic = 'inbound_high';

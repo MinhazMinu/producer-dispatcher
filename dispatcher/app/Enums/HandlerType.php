@@ -36,7 +36,7 @@ enum HandlerType: string
             self::Facebook => 1,
             self::FacebookMessenger => 2,
             self::WhatsApp => 2,
-            self::Website => 1,
+            self::Website => 2,
             self::CorporateApp => 1,
             self::Instagram => 1,
             self::InstagramMessage => 2,
