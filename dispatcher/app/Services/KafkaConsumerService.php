@@ -332,7 +332,7 @@ class KafkaConsumerService
             'facebook' => \App\Enums\HandlerType::Facebook,
             'facebook_messenger' => \App\Enums\HandlerType::FacebookMessenger,
             'whatsapp' => \App\Enums\HandlerType::WhatsApp,
-            'website' => \App\Enums\HandlerType::Website,
+            'webchat' => \App\Enums\HandlerType::Webchat,
             'corporate_app' => \App\Enums\HandlerType::CorporateApp,
             'instagram' => \App\Enums\HandlerType::Instagram,
             'instagram_message' => \App\Enums\HandlerType::InstagramMessage,

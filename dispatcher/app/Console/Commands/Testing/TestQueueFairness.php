@@ -144,7 +144,7 @@ class TestQueueFairness extends Command
             ['id' => 'email_agent', 'skills' => ['email']],
             ['id' => 'whatsapp_agent', 'skills' => ['whatsapp']],
             ['id' => 'facebook_agent', 'skills' => ['facebook_messenger']],
-            ['id' => 'multi_skill_agent', 'skills' => ['instagram', 'website']]
+            ['id' => 'multi_skill_agent', 'skills' => ['instagram', 'webchat']]
         ];
 
         foreach ($agents as $agent) {
@@ -167,7 +167,7 @@ class TestQueueFairness extends Command
             ['source' => 'email', 'id' => 'email_1'],
             ['source' => 'whatsapp', 'id' => 'wa_1'],
             ['source' => 'instagram', 'id' => 'ig_1'],
-            ['source' => 'website', 'id' => 'web_1'],
+            ['source' => 'webchat', 'id' => 'web_1'],
             ['source' => 'facebook_messenger', 'id' => 'fb_2'],
             ['source' => 'whatsapp', 'id' => 'wa_2']
         ];
@@ -194,7 +194,7 @@ class TestQueueFairness extends Command
             'email_1' => 'email',
             'wa_1' => 'whatsapp',
             'ig_1' => 'instagram',
-            'web_1' => 'website',
+            'web_1' => 'webchat',
             'fb_2' => 'facebook_messenger',
             'wa_2' => 'whatsapp'
         ];

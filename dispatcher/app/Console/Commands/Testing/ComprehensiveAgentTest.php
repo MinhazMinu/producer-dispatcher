@@ -83,7 +83,7 @@ class ComprehensiveAgentTest extends Command
             [
                 'name' => 'Website Message',
                 'message' => [
-                    "source" => "website",
+                    "source" => "webchat",
                     "conversationId" => "website_conv_001",
                     "conversationType" => "new",
                     "sender" => "web_visitor_789",

@@ -96,7 +96,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('exact_capacity', [
             'MAX_SCOPE' => 3,
             'AVAILABLE_SCOPE' => 2,
-            'SKILL' => ['email', 'website'],
+            'SKILL' => ['email', 'webchat'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -139,7 +139,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('multi_skilled', [
             'MAX_SCOPE' => 8,
             'AVAILABLE_SCOPE' => 6,
-            'SKILL' => ['email', 'whatsapp', 'facebook', 'website'],
+            'SKILL' => ['email', 'whatsapp', 'facebook', 'webchat'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -201,11 +201,11 @@ class DebugCapacity extends Command
         $this->createTestAgent('break_agent', [
             'MAX_SCOPE' => 4,
             'AVAILABLE_SCOPE' => 2,
-            'SKILL' => ['website', 'email'],
+            'SKILL' => ['webchat', 'email'],
             'STATUS' => 'BREAK'
         ]);
 
-        $this->runTest('Website to break agent', 'break_agent', 'website', 1, false);
+        $this->runTest('Website to break agent', 'break_agent', 'webchat', 1, false);
     }
 
     /**
@@ -221,7 +221,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('senior_agent', [
             'MAX_SCOPE' => 12,
             'AVAILABLE_SCOPE' => 8,
-            'SKILL' => ['email', 'whatsapp', 'facebook', 'website', 'instagram'],
+            'SKILL' => ['email', 'whatsapp', 'facebook', 'webchat', 'instagram'],
             'STATUS' => 'AVAILABLE',
             'BUSYSINCE' => Carbon::now()->subHours(2)->format('Y-m-d H:i:s')
         ]);

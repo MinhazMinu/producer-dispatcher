@@ -107,6 +107,8 @@ class RedisViewController extends Controller
                         return $agent['STATUS'] === 'OCCUPIED';
                     case 'break':
                         return $agent['STATUS'] === 'BREAK';
+                    case 'breakrequest':
+                        return $agent['STATUS'] === 'BREAK_REQUEST';
                     default:
                         return false;
                 }
@@ -246,6 +248,10 @@ class RedisViewController extends Controller
             return $agent['STATUS'] === 'BREAK';
         });
 
+        $breakRequestAgents = array_filter($agents, function ($agent) {
+            return $agent['STATUS'] === 'BREAK_REQUEST';
+        });
+
         $totalPendingMessages = 0;
         foreach ([MessagePriority::High, MessagePriority::Medium, MessagePriority::Low] as $priority) {
             $totalPendingMessages += Redis::lLen($priority->queueKey());
@@ -277,6 +283,7 @@ class RedisViewController extends Controller
             'available_agents' => count($availableAgents),
             'occupied_agents' => count($occupiedAgents),
             'break_agents' => count($breakAgents),
+            'break_request_agents' => count($breakRequestAgents),
             'total_pending_messages' => $totalPendingMessages,
             'messages_in_process' => $totalMessagesInProcess,
             'active_conversations' => count($conversationMappings),

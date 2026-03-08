@@ -34,7 +34,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 4,
                 "AVAILABLE_SCOPE" => 4,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "website", "corporate app", "instagram", "email"],
+                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
                 "BUSYSINCE" => "2025-01-01 08:00:00"
             ],
             [
@@ -44,7 +44,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 3,
                 "AVAILABLE_SCOPE" => 3,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["whatsapp", "email", "website"],
+                "SKILL" => ["whatsapp", "email", "webchat"],
                 "BUSYSINCE" => "2025-01-01 08:30:00"
             ],
             [
@@ -64,7 +64,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 5,
                 "AVAILABLE_SCOPE" => 5,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "website", "corporate app", "instagram", "email"],
+                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
                 "BUSYSINCE" => "2025-01-01 07:45:00"
             ],
             [
@@ -74,7 +74,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 3,
                 "AVAILABLE_SCOPE" => 3,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["whatsapp", "website", "corporate app"],
+                "SKILL" => ["whatsapp", "webchat", "corporate app"],
                 "BUSYSINCE" => "2025-01-01 08:15:00"
             ],
             [
@@ -84,7 +84,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 2,
                 "AVAILABLE_SCOPE" => 2,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["email", "website"],
+                "SKILL" => ["email", "webchat"],
                 "BUSYSINCE" => "2025-01-01 10:00:00"
             ],
             [
@@ -104,7 +104,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 2,
                 "AVAILABLE_SCOPE" => 2,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["email", "website"],
+                "SKILL" => ["email", "webchat"],
                 "BUSYSINCE" => "2025-01-01 08:45:00"
             ],
             [

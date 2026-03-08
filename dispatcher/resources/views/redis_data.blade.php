@@ -72,7 +72,7 @@
 
             @if(isset($systemStats) && !empty($systemStats))
                 <!-- Stats Overview -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
                     <a href="{{ route('redis.agents.status', 'total') }}" class="bg-white rounded-lg shadow p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border-2 border-transparent hover:border-blue-300">
                         <div class="text-3xl font-bold text-gray-700 mb-2">{{ $systemStats['total_agents'] ?? 0 }}</div>
                         <div class="text-gray-500 text-sm">Total Agents</div>
@@ -88,6 +88,10 @@
                     <a href="{{ route('redis.agents.status', 'break') }}" class="bg-white rounded-lg shadow p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border-2 border-transparent hover:border-orange-300">
                         <div class="text-3xl font-bold text-orange-500 mb-2">{{ $systemStats['break_agents'] ?? 0 }}</div>
                         <div class="text-gray-500 text-sm">In Break</div>
+                    </a>
+                    <a href="{{ route('redis.agents.status', 'breakrequest') }}" class="bg-white rounded-lg shadow p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border-2 border-transparent hover:border-purple-300">
+                        <div class="text-3xl font-bold text-purple-600 mb-2">{{ $systemStats['break_request_agents'] ?? 0 }}</div>
+                        <div class="text-gray-500 text-sm">Break Request</div>
                     </a>
                     <div class="bg-white rounded-lg shadow p-6 text-center">
                         <div class="text-3xl font-bold text-yellow-600 mb-2">{{ $systemStats['total_pending_messages'] ?? 0 }}</div>

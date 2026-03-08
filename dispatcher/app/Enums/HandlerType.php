@@ -7,7 +7,7 @@ enum HandlerType: string
     case Facebook = 'facebook';
     case FacebookMessenger = 'facebook_messenger';
     case WhatsApp = 'whatsapp';
-    case Website = 'website';
+    case Webchat = 'webchat';
     case CorporateApp = 'corporate_app';
     case Instagram = 'instagram';
     case InstagramMessage = 'instagram_message';
@@ -20,7 +20,7 @@ enum HandlerType: string
             self::Facebook => 'Facebook',
             self::FacebookMessenger => 'Facebook Messenger',
             self::WhatsApp => 'WhatsApp',
-            self::Website => 'Website',
+            self::Webchat => 'Webchat',
             self::CorporateApp => 'Corporate App',
             self::Instagram => 'Instagram',
             self::InstagramMessage => 'Instagram Message',
@@ -36,7 +36,7 @@ enum HandlerType: string
             self::Facebook => 1,
             self::FacebookMessenger => 2,
             self::WhatsApp => 2,
-            self::Website => 2,
+            self::Webchat => 2,
             self::CorporateApp => 1,
             self::Instagram => 1,
             self::InstagramMessage => 2,

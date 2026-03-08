@@ -94,7 +94,7 @@ class DemonstratePriority extends Command
             ['order' => 4, 'source' => 'email', 'id' => 'demo_email_002', 'sender' => 'email2@test.com'],
             ['order' => 5, 'source' => 'instagram', 'id' => 'demo_instagram_001', 'sender' => 'insta_user1'],
             ['order' => 6, 'source' => 'email', 'id' => 'demo_email_003', 'sender' => 'email3@test.com'],
-            ['order' => 7, 'source' => 'website', 'id' => 'demo_website_001', 'sender' => 'web_visitor1'],
+            ['order' => 7, 'source' => 'webchat', 'id' => 'demo_website_001', 'sender' => 'web_visitor1'],
             ['order' => 8, 'source' => 'facebook', 'id' => 'demo_facebook_002', 'sender' => 'fb_user2'],
         ];
 
