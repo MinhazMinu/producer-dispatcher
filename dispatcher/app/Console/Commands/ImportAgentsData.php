@@ -34,7 +34,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 4,
                 "AVAILABLE_SCOPE" => 4,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
+                "SKILL" => ["facebook_page", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
                 "BUSYSINCE" => "2025-01-01 08:00:00"
             ],
             [
@@ -54,7 +54,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 2,
                 "AVAILABLE_SCOPE" => 2,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "instagram", "email"],
+                "SKILL" => ["facebook_page", "instagram", "email"],
                 "BUSYSINCE" => "2025-01-01 09:00:00"
             ],
             [
@@ -64,7 +64,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 5,
                 "AVAILABLE_SCOPE" => 5,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
+                "SKILL" => ["facebook_page", "facebook messenger", "whatsapp", "webchat", "corporate app", "instagram", "email"],
                 "BUSYSINCE" => "2025-01-01 07:45:00"
             ],
             [
@@ -93,8 +93,8 @@ class ImportAgentsData extends Command
                 "STATUS" => "OCCUPIED",
                 "MAX_SCOPE" => 4,
                 "AVAILABLE_SCOPE" => 0,
-                "CONTACT_TYPE" => ["whatsapp", "email", "facebook"],
-                "SKILL" => ["facebook", "whatsapp", "email"],
+                "CONTACT_TYPE" => ["whatsapp", "email", "facebook_page"],
+                "SKILL" => ["facebook_page", "whatsapp", "email"],
                 "BUSYSINCE" => "2025-01-01 09:30:00"
             ],
             [
@@ -114,7 +114,7 @@ class ImportAgentsData extends Command
                 "MAX_SCOPE" => 4,
                 "AVAILABLE_SCOPE" => 4,
                 "CONTACT_TYPE" => [],
-                "SKILL" => ["facebook", "facebook messenger", "instagram", "whatsapp"],
+                "SKILL" => ["facebook_page", "facebook messenger", "instagram", "whatsapp"],
                 "BUSYSINCE" => "2025-01-01 07:30:00"
             ],
             [

@@ -86,7 +86,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('high_capacity', [
             'MAX_SCOPE' => 10,
             'AVAILABLE_SCOPE' => 5,
-            'SKILL' => ['email', 'facebook'],
+            'SKILL' => ['email', 'facebook_page'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -106,7 +106,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('zero_capacity', [
             'MAX_SCOPE' => 5,
             'AVAILABLE_SCOPE' => 0,
-            'SKILL' => ['whatsapp', 'facebook'],
+            'SKILL' => ['whatsapp', 'facebook_page'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -139,7 +139,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('multi_skilled', [
             'MAX_SCOPE' => 8,
             'AVAILABLE_SCOPE' => 6,
-            'SKILL' => ['email', 'whatsapp', 'facebook', 'webchat'],
+            'SKILL' => ['email', 'whatsapp', 'facebook_page', 'webchat'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -191,7 +191,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('offline_agent', [
             'MAX_SCOPE' => 8,
             'AVAILABLE_SCOPE' => 6,
-            'SKILL' => ['email', 'facebook', 'whatsapp'],
+            'SKILL' => ['email', 'facebook_page', 'whatsapp'],
             'STATUS' => 'OFFLINE'
         ]);
 
@@ -221,7 +221,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('senior_agent', [
             'MAX_SCOPE' => 12,
             'AVAILABLE_SCOPE' => 8,
-            'SKILL' => ['email', 'whatsapp', 'facebook', 'webchat', 'instagram'],
+            'SKILL' => ['email', 'whatsapp', 'facebook_page', 'webchat', 'instagram'],
             'STATUS' => 'AVAILABLE',
             'BUSYSINCE' => Carbon::now()->subHours(2)->format('Y-m-d H:i:s')
         ]);
@@ -229,7 +229,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('junior_agent', [
             'MAX_SCOPE' => 6,
             'AVAILABLE_SCOPE' => 4,
-            'SKILL' => ['whatsapp', 'facebook'],
+            'SKILL' => ['whatsapp', 'facebook_page'],
             'STATUS' => 'AVAILABLE',
             'BUSYSINCE' => Carbon::now()->subMinutes(30)->format('Y-m-d H:i:s')
         ]);
@@ -260,7 +260,7 @@ class DebugCapacity extends Command
         $this->createTestAgent('load_test_agent', [
             'MAX_SCOPE' => 5,
             'AVAILABLE_SCOPE' => 5,
-            'SKILL' => ['email', 'whatsapp', 'facebook'],
+            'SKILL' => ['email', 'whatsapp', 'facebook_page'],
             'STATUS' => 'AVAILABLE'
         ]);
 
@@ -269,10 +269,10 @@ class DebugCapacity extends Command
         // Send multiple messages to test capacity depletion
         $messages = [
             ['source' => 'whatsapp', 'weight' => 1, 'expected' => true],
-            ['source' => 'facebook', 'weight' => 1, 'expected' => true],
+            ['source' => 'facebook_page', 'weight' => 1, 'expected' => true],
             ['source' => 'email', 'weight' => 2, 'expected' => true],
             ['source' => 'whatsapp', 'weight' => 1, 'expected' => true],
-            ['source' => 'facebook', 'weight' => 1, 'expected' => false], // Should fail - no capacity
+            ['source' => 'facebook_page', 'weight' => 1, 'expected' => false], // Should fail - no capacity
             ['source' => 'email', 'weight' => 2, 'expected' => false],   // Should fail - no capacity
         ];
 

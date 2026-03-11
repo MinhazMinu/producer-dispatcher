@@ -398,7 +398,7 @@ class ProcessPendingMessages extends Command
     protected function getHandlerTypeFromSource(string $source): ?\App\Enums\HandlerType
     {
         return match (strtolower($source)) {
-            'facebook' => \App\Enums\HandlerType::Facebook,
+            'facebook_page' => \App\Enums\HandlerType::FacebookPage,
             'facebook_messenger' => \App\Enums\HandlerType::FacebookMessenger,
             'whatsapp' => \App\Enums\HandlerType::WhatsApp,
             'webchat' => \App\Enums\HandlerType::Webchat,

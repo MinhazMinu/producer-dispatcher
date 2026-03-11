@@ -37,7 +37,7 @@ enum MessagePriority: string
             'corporate_app' => self::High,  // Internal app is urgent
 
             // Medium priority - Social media posts
-            'facebook' => self::Medium,
+            'facebook_page' => self::Medium,
             'instagram' => self::Medium,
 
             // Low priority - Asynchronous communication

@@ -90,12 +90,12 @@ class DemonstratePriority extends Command
         $messages = [
             ['order' => 1, 'source' => 'email', 'id' => 'demo_email_001', 'sender' => 'email1@test.com'],
             ['order' => 2, 'source' => 'whatsapp', 'id' => 'demo_whatsapp_001', 'sender' => '1234567890'],
-            ['order' => 3, 'source' => 'facebook', 'id' => 'demo_facebook_001', 'sender' => 'fb_user1'],
+            ['order' => 3, 'source' => 'facebook_page', 'id' => 'demo_facebook_001', 'sender' => 'fb_user1'],
             ['order' => 4, 'source' => 'email', 'id' => 'demo_email_002', 'sender' => 'email2@test.com'],
             ['order' => 5, 'source' => 'instagram', 'id' => 'demo_instagram_001', 'sender' => 'insta_user1'],
             ['order' => 6, 'source' => 'email', 'id' => 'demo_email_003', 'sender' => 'email3@test.com'],
             ['order' => 7, 'source' => 'webchat', 'id' => 'demo_website_001', 'sender' => 'web_visitor1'],
-            ['order' => 8, 'source' => 'facebook', 'id' => 'demo_facebook_002', 'sender' => 'fb_user2'],
+            ['order' => 8, 'source' => 'facebook_page', 'id' => 'demo_facebook_002', 'sender' => 'fb_user2'],
         ];
 
         foreach ($messages as $msg) {

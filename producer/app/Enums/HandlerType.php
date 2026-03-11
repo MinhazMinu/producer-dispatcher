@@ -4,7 +4,7 @@ namespace App\Enums;
 
 enum HandlerType: string
 {
-    case Facebook = 'facebook';
+    case FacebookPage = 'facebook_page';
     case FacebookMessenger = 'facebook_messenger';
     case WhatsApp = 'whatsapp';
     case Webchat = 'webchat';
@@ -16,7 +16,7 @@ enum HandlerType: string
     public function label(): string
     {
         return match ($this) {
-            self::Facebook => 'Facebook',
+            self::FacebookPage => 'Facebook Page',
             self::FacebookMessenger => 'Facebook Messenger',
             self::WhatsApp => 'WhatsApp',
             self::Webchat => 'Webchat',

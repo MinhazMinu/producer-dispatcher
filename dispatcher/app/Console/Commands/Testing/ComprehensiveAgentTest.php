@@ -61,7 +61,7 @@ class ComprehensiveAgentTest extends Command
             [
                 'name' => 'Facebook Message',
                 'message' => [
-                    "source" => "facebook",
+                    "source" => "facebook_page",
                     "conversationId" => "facebook_conv_001",
                     "conversationType" => "new",
                     "sender" => "facebook_user_123",
