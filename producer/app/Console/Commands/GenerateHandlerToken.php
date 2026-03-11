@@ -21,7 +21,7 @@ class GenerateHandlerToken extends Command
 
             $this->info("Processing handler type: {$type->value}");
             // Check if a handler with the given name already exists
-            $handler = Handler::where('name', $type)->first();
+            $handler = Handler::where('name', $type->value)->first();
 
             if ($handler) {
                 // If the handler already exists, we can skip creating a new one
