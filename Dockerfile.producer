@@ -1,21 +1,23 @@
-# PHP-FPM with extensions for Laravel for v3
-# This image is based on the official PHP image with FPM and Alpine Linux.
+# PHP-FPM with extensions for Laravel Producer
 FROM php:8.4-fpm-alpine
 
-# Set the working directory for the application
 WORKDIR /var/www/html
 
+# Match host devuser UID/GID
+ARG UID=1000
+ARG GID=1000
+
 # System dependencies and PHP extensions
-# We're keeping the 'redis' package for the redis-cli command-line tool.
 RUN apk add --no-cache \
     git curl mysql-client bash redis \
     libpng-dev libjpeg-turbo-dev freetype-dev \
     libzip-dev oniguruma-dev libxml2-dev icu-dev unzip \
     autoconf build-base \
     librdkafka-dev \
+    shadow \
 && docker-php-ext-configure gd --with-freetype --with-jpeg \
 && docker-php-ext-install -j"$(nproc)" \
-    pdo_mysql exif pcntl bcmath zip opcache gd mbstring \
+    pdo_mysql exif pcntl bcmath zip opcache gd mbstring intl \
 && rm -rf /var/cache/apk/*
 
 # PhpRedis
@@ -23,18 +25,27 @@ RUN pecl install -o -f redis \
  && rm -rf /tmp/pear \
  && docker-php-ext-enable redis
 
-
-# Install the rdkafka extension via pecl
+# rdkafka extension for Kafka
 RUN pecl install -o -f rdkafka \
-&& rm -rf /tmp/pear \
-&& docker-php-ext-enable rdkafka
+ && rm -rf /tmp/pear \
+ && docker-php-ext-enable rdkafka
 
 # Composer
 RUN curl -sS https://getcomposer.org/installer \
  | php -- --install-dir=/usr/local/bin --filename=composer \
-&& composer clear-cache
+ && composer clear-cache
 
-RUN chown -R root:root /var/www/html
+# Create non-root app user
+RUN addgroup -g ${GID} appgroup \
+ && adduser -D -u ${UID} -G appgroup appuser
 
+RUN sed -i 's/^user = .*/user = appuser/' /usr/local/etc/php-fpm.d/www.conf \
+ && sed -i 's/^group = .*/group = appgroup/' /usr/local/etc/php-fpm.d/www.conf
+
+# Laravel writable folders
+RUN mkdir -p /var/www/html/storage /var/www/html/bootstrap/cache \
+ && chown -R appuser:appgroup /var/www/html
 
 USER root
+
+CMD ["php-fpm"]

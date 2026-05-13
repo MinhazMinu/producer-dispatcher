@@ -24,7 +24,7 @@ services:
       - dispatcher_php
     restart: always
     networks:
-      - laravel-net
+      - omnitrix-dev-network
 
   mysql:
     ports:
@@ -32,14 +32,14 @@ services:
     image: mysql:8.0
     container_name: shared_mysql
     environment:
-      MYSQL_USER: "laravel_user"
+      MYSQL_USER: "omnitrix_user"
       MYSQL_PASSWORD: "password"
       MYSQL_ALLOW_EMPTY_PASSWORD: "true"
     volumes:
       - mysql_data:/var/lib/mysql
     restart: always
     networks:
-      - laravel-net
+      - omnitrix-dev-network
 
   redis:
     image: redis:latest
@@ -50,12 +50,15 @@ services:
       - redis_data:/data
     restart: always
     networks:
-      - laravel-net
+      - omnitrix-dev-network
 
   producer_php:
     build:
       context: ./
       dockerfile: Dockerfile.producer
+      args:
+        UID: 1000
+        GID: 1000
     container_name: producer_php
     working_dir: /var/www/html/producer
     depends_on:
@@ -64,12 +67,15 @@ services:
     volumes:
       - ./producer:/var/www/html/producer
     networks:
-      - laravel-net
+      - omnitrix-dev-network
 
   dispatcher_php:
     build:
       context: ./
       dockerfile: Dockerfile.dispatcher
+      args:
+        UID: 1000
+        GID: 1000
     container_name: dispatcher_php
     working_dir: /var/www/html/dispatcher
     depends_on:
@@ -78,17 +84,9 @@ services:
     volumes:
       - ./dispatcher:/var/www/html/dispatcher
     networks:
-      - laravel-net
+      - omnitrix-dev-network
 
-  cli:
-    build:
-      context: ./
-      dockerfile: Dockerfile.cli
-    container_name: laravel_cli
-    volumes:
-      - ./:/var/www/html
-    networks:
-      - laravel-net
+
 
 volumes:
   mysql_data:
@@ -97,5 +95,5 @@ volumes:
     driver: local
 
 networks:
-  laravel-net:
-    driver: bridge
+  omnitrix-dev-network:
+    external: true
