@@ -1,4 +1,4 @@
-# docker-compose.yml
+# docker-compojse.yml
 # Shared infra for two Laravel apps behind one Nginx.
 # docker compose exec mysql sh -lc 'mysql -uroot -e "
 # CREATE DATABASE IF NOT EXISTS producer CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -13,8 +13,10 @@ services:
       # dispatcher: host 8002 -> container 8002
       - "8001:8001"
       - "8002:8002"
+      - "80:80"
     volumes:
       - ./producer:/var/www/html/producer
+      - ../omnitrix-api:/var/www/html/omnitrix-api
       - ./dispatcher:/var/www/html/dispatcher
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
     depends_on:
