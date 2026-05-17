@@ -21,10 +21,10 @@ class KafkaConsumerService
         $this->topic = $topic;
         $this->consumerGroup = $consumerGroup ?? config('kafka.consumer_group_id', 'dispatcher-group');
 
-        // Log::info("KafkaConsumerService initialized", [
-        //     'topic' => $this->topic,
-        //     'consumer_group' => $this->consumerGroup
-        // ]);
+         Log::info("KafkaConsumerService initialized", [
+             'topic' => $this->topic,
+             'consumer_group' => $this->consumerGroup
+         ]);
     }
 
     /**

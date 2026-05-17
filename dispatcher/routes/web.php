@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -38,3 +37,46 @@ Route::post('/testing-dashboard/clear-log', [TestingController::class, 'clearLog
 
 // Legacy route for backward compatibility
 Route::get('/redis-data', [RedisViewController::class, 'index']);
+
+
+
+Route::get('/session-test', function () {
+    session(['hello' => 'world']);
+    return session()->all();
+});
+
+
+
+Route::get('/debug-session', function () {
+    session(['test' => 'hello']);
+
+    return response()->json([
+        'middleware' => request()->route()?->gatherMiddleware(),
+        'session_driver' => config('session.driver'),
+        'session_started' => app('session')->isStarted(),
+        'session_id' => session()->getId(),
+        'has_session' => request()->hasSession(),
+        'session_data' => session()->all(),
+    ]);
+});
+
+
+
+
+
+Route::get('/cookie-test', function () {
+    session(['x' => time()]);
+
+    return response("OK")->withCookie(
+        cookie('debug_cookie', '12345', 10)
+    );
+});
+
+
+Route::get('/cookie-prove', function () {
+    header('X-Test: 1');
+
+    setcookie('native_cookie', '12345', time()+600, '/');
+
+    return 'OK';
+});

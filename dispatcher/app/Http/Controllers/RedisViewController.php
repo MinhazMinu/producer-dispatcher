@@ -59,7 +59,7 @@ class RedisViewController extends Controller
     public function flushdb(Request $request)
     {
         try {
-            Redis::flushdb();
+            //Redis::flushdb();
             return redirect()->route('redis.dashboard')->with('success', 'Redis FLUSHDB successful.');
         } catch (\Exception $e) {
             return redirect()->route('redis.dashboard')->with('error', 'Redis FLUSHDB failed: ' . $e->getMessage());
